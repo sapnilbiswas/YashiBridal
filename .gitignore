@@ -2,8 +2,9 @@
 node_modules/
 .pnpm-store/
 
-# Next.js / Turbo
+# Next.js / Turbo / Amplify Gen 3
 .next/
+.amplify/
 out/
 dist/
 .turbo/
