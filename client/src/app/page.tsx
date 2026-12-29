@@ -251,7 +251,7 @@ export default async function HomePage() {
                 />
               </div>
               {secondarySpotlightInsetUrl ? (
-                <div className="w-[40%] sm:w-[36%] ml-auto -mt-28 sm:-mt-44 relative z-10 border-4 border-[#2C1810] bg-[#1C1917] shadow-2xl aspect-[4/5] overflow-hidden">
+                <div className="w-[40%] sm:w-[36%] ml-auto -mt-16 sm:-mt-44 relative z-10 border-4 border-[#2C1810] bg-[#1C1917] shadow-2xl aspect-[4/5] overflow-hidden">
                   <img
                     src={buildCloudinaryUrl(secondarySpotlightInsetUrl, 800, "4:5")}
                     alt={`${spotlightProduct.name} detail`}
@@ -467,7 +467,7 @@ export default async function HomePage() {
                   ) : null}
                 </div>
                 {secondaryShowcasePhoto ? (
-                  <div className="w-[42%] sm:w-[38%] ml-auto -mt-28 sm:-mt-40 relative z-10 aspect-[4/5] overflow-hidden border-4 border-[#F3EFE9] bg-white shadow-xl">
+                  <div className="w-[42%] sm:w-[38%] ml-auto -mt-16 sm:-mt-40 relative z-10 aspect-[4/5] overflow-hidden border-4 border-[#F3EFE9] bg-white shadow-xl">
                     <img
                       src={buildCloudinaryUrl(secondaryShowcasePhoto, 800, "4:5")}
                       alt="Handloom silk and embroidery texture"

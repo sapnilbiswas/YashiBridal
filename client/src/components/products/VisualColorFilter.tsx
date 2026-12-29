@@ -121,7 +121,7 @@ export function VisualColorFilter({
             {visibleGroups.map(([familyName, familyShades]) => (
               <div key={familyName} className="space-y-1.5">
                 <p className="text-[11px] text-[#78716C]">{familyName}</p>
-                <div className="grid grid-cols-2 gap-1.5">
+                <div className="flex flex-wrap gap-1.5">
                   {familyShades.map((shade) => {
                     const selected = selectedShades.includes(shade.shadeName);
                     return (
@@ -131,7 +131,7 @@ export function VisualColorFilter({
                         aria-pressed={selected}
                         title={`${shade.shadeName} (${shade.count})`}
                         onClick={() => onToggleShade(shade.shadeName)}
-                        className={`flex items-center gap-2 px-2 py-1.5 text-left border transition-colors ${
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-left border transition-colors ${
                           selected
                             ? "border-[#A67C52] bg-[#FAF5EE] ring-1 ring-[#A67C52]"
                             : "border-[#E7E1D8] bg-white hover:border-[#A67C52]/60"
@@ -146,13 +146,11 @@ export function VisualColorFilter({
                             />
                           ) : null}
                         </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-[11px] font-medium text-[#1C1917] truncate">
-                            {shade.shadeName}
-                          </span>
+                        <span className="text-[11px] font-medium text-[#1C1917] whitespace-nowrap">
+                          {shade.shadeName}
                         </span>
                         <span className="text-[10px] text-[#78716C] shrink-0">
-                          {shade.count}
+                          ({shade.count})
                         </span>
                       </button>
                     );

@@ -78,13 +78,13 @@ export function HeroSection({
 
   return (
     <section className="relative overflow-hidden border-b border-[#E7E1D8] bg-[#FAF8F5]">
-      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 py-10 sm:py-16 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 py-8 sm:py-16 lg:py-20 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
         {/* Immediate SSR hero copy & CTAs — zero blocking preloaders */}
-        <div className="lg:col-span-7 space-y-6">
-          <p className="text-xs uppercase tracking-[0.22em] text-[var(--brand-accent)] font-semibold yb-hero-eyebrow">
+        <div className="lg:col-span-7 space-y-5 sm:space-y-6">
+          <p className="text-[11px] sm:text-xs uppercase tracking-[0.2em] sm:tracking-[0.22em] text-[var(--brand-accent)] font-semibold yb-hero-eyebrow">
             {brandName} · Curated Couture Catalogue
           </p>
-          <h1 className="font-editorial text-4xl sm:text-5xl lg:text-6xl xl:text-[4.25rem] leading-[1.06] font-medium text-[#1C1917] tracking-[-0.015em]">
+          <h1 className="font-editorial text-[2.35rem] sm:text-5xl lg:text-6xl xl:text-[4.25rem] leading-[1.06] font-medium text-[#1C1917] tracking-[-0.015em]">
             {headlineWords.map((word, idx) => (
               <React.Fragment key={`${word}-${idx}`}>
                 <span className="inline-block overflow-hidden align-bottom pb-[0.06em] -mb-[0.06em]">
@@ -103,13 +103,13 @@ export function HeroSection({
               </React.Fragment>
             ))}
           </h1>
-          <p className="text-base sm:text-lg text-[#57534E] leading-relaxed max-w-xl yb-hero-support">
+          <p className="text-[15px] sm:text-lg text-[#57534E] leading-relaxed max-w-xl yb-hero-support">
             {description}
           </p>
-          <div className="flex flex-wrap items-center gap-4 pt-2 yb-hero-actions">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-4 pt-1 sm:pt-2 yb-hero-actions">
             <Link
               href="/products"
-              className="inline-flex items-center gap-2.5 px-7 py-3.5 text-sm font-medium text-white transition-[opacity,transform] duration-150 ease-out hover:opacity-95 active:scale-[0.98]"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 text-sm font-medium text-white transition-[opacity,transform] duration-150 ease-out hover:opacity-95 active:scale-[0.98]"
               style={{ backgroundColor: "var(--brand-primary)" }}
             >
               <span>{ctaLabel}</span>
@@ -121,7 +121,7 @@ export function HeroSection({
                 href={waHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2.5 px-7 py-3.5 text-sm font-medium border border-[#2C1810] text-[#2C1810] hover:bg-[#F3EFE9] transition-[background-color,transform] duration-150 ease-out active:scale-[0.98]"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 text-sm font-medium border border-[#2C1810] text-[#2C1810] hover:bg-[#F3EFE9] transition-[background-color,transform] duration-150 ease-out active:scale-[0.98]"
               >
                 <MessageCircle className="w-4 h-4 text-[var(--brand-accent)]" />
                 <span>{secondaryCtaLabel}</span>

@@ -225,6 +225,31 @@ describe("Client UI Components: First-Visit Homepage Entrance (0-1200ms)", () =>
     fireEvent.click(screen.getByRole("link", { name: "Royal Zardozi" }));
     expect(colBtn).toHaveAttribute("aria-expanded", "false");
   });
+
+  it("SiteHeader portals mobile drawer to document.body outside header backdrop-blur clipping", () => {
+    render(
+      <SiteHeader
+        brandName="Yashi Bridal"
+        announcementEnabled
+        announcementText="New Collection"
+        whatsappNumber="+919907004089"
+        categories={[{ id: "c1", name: "Bridal Lehengas", slug: "bridal-lehengas" }]}
+        collections={[{ id: "col1", name: "Royal Zardozi", slug: "royal-zardozi" }]}
+      />
+    );
+
+    const openBtn = screen.getByRole("button", { name: /Open navigation menu/i });
+    fireEvent.click(openBtn);
+
+    const dialog = screen.getByRole("dialog", { name: /Mobile Navigation/i });
+    expect(dialog.parentElement).toBe(document.body);
+    expect(document.body.style.overflow).toBe("hidden");
+    expect(screen.getByRole("link", { name: /Explore All Pieces/i })).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: /Mobile Navigation/i })).not.toBeInTheDocument();
+    expect(document.body.style.overflow).toBe("");
+  });
 });
 
 describe("Client UI Components: WhatsAppOrderButton", () => {
