@@ -28,6 +28,9 @@ export default async function ContactPage() {
         <h1 className="font-editorial text-4xl sm:text-5xl font-medium text-[#1C1917]">
           Contact {settings.brandName}
         </h1>
+        <p className="text-xs uppercase tracking-[0.2em] text-[var(--brand-accent)] font-medium">
+          by New Prem Nagar
+        </p>
         <p className="text-base text-[#57534E]">
           All enquiries, measurements, availability checks, and orders are handled personally
           by our team via WhatsApp.

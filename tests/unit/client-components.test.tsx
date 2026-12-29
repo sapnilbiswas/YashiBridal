@@ -193,6 +193,7 @@ describe("Client UI Components: First-Visit Homepage Entrance (0-1200ms)", () =>
     expect(curtain.className).toContain("pointer-events-none");
     expect(curtain.className).toContain("yb-entrance-curtain");
     expect(screen.getByText("Yashi Bridal")).toBeInTheDocument();
+    expect(screen.getByText("by New Prem Nagar")).toBeInTheDocument();
     expect(container.querySelector(".yb-portal-hole")).toBeInTheDocument();
     expect(container.querySelector(".yb-ring-outer")).toBeInTheDocument();
     expect(container.querySelector(".yb-ring-mid")).toBeInTheDocument();
@@ -239,6 +240,7 @@ describe("Client UI Components: First-Visit Homepage Entrance (0-1200ms)", () =>
     );
 
     const openBtn = screen.getByRole("button", { name: /Open navigation menu/i });
+    expect(screen.getByText("by New Prem Nagar")).toBeInTheDocument();
     fireEvent.click(openBtn);
 
     const dialog = screen.getByRole("dialog", { name: /Mobile Navigation/i });

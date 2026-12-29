@@ -72,8 +72,13 @@ export function AdminShell({
     <div className="flex flex-col h-full bg-[#1C1917] text-slate-200">
       <div className="h-16 px-4 flex items-center justify-between border-b border-white/10">
         {!collapsed ? (
-          <Link href="/" className="font-semibold tracking-wide text-white text-sm">
-            Yashi Bridal <span className="text-[#E5C89B] font-normal">Admin</span>
+          <Link href="/" className="flex flex-col leading-none">
+            <span className="font-semibold tracking-wide text-white text-sm">
+              Yashi Bridal <span className="text-[#E5C89B] font-normal">Admin</span>
+            </span>
+            <span className="text-[9px] uppercase tracking-[0.16em] text-slate-400 mt-0.5">
+              by New Prem Nagar
+            </span>
           </Link>
         ) : (
           <span className="mx-auto text-[#E5C89B] font-bold text-sm">YB</span>

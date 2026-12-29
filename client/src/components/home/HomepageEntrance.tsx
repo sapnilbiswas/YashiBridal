@@ -221,7 +221,10 @@ export function HomepageEntrance({ brandName, logoUrl }: HomepageEntranceProps) 
           />
         </svg>
 
-        <span className="yb-signature-atelier mt-2 text-[10px] font-medium uppercase tracking-[0.38em] text-[#D4B483]/90 sm:text-[11px]">
+        <span className="yb-signature-atelier mt-2 text-[11px] font-medium uppercase tracking-[0.3em] text-[#E5C89B] sm:text-xs">
+          by New Prem Nagar
+        </span>
+        <span className="yb-signature-atelier mt-1 text-[10px] font-medium uppercase tracking-[0.36em] text-[#D4B483]/80 sm:text-[10.5px]">
           Bridal Couture Atelier
         </span>
       </div>
