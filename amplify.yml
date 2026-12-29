@@ -7,10 +7,10 @@ applications:
           commands:
             - corepack enable
             - corepack prepare pnpm@10.0.0 --activate
-            - cd .. && pnpm install --frozen-lockfile && pnpm --filter @repo/database db:generate
+            - (test -f pnpm-workspace.yaml || cd ..) && pnpm install --frozen-lockfile && pnpm --filter @repo/database db:generate
         build:
           commands:
-            - cd .. && node scripts/write-amplify-env.mjs client && pnpm build:client
+            - (test -f pnpm-workspace.yaml || cd ..) && node scripts/write-amplify-env.mjs client && pnpm build:client
       artifacts:
         baseDirectory: .next
         files:
@@ -29,10 +29,10 @@ applications:
           commands:
             - corepack enable
             - corepack prepare pnpm@10.0.0 --activate
-            - cd .. && pnpm install --frozen-lockfile && pnpm --filter @repo/database db:generate
+            - (test -f pnpm-workspace.yaml || cd ..) && pnpm install --frozen-lockfile && pnpm --filter @repo/database db:generate
         build:
           commands:
-            - cd .. && node scripts/write-amplify-env.mjs admin && pnpm build:admin
+            - (test -f pnpm-workspace.yaml || cd ..) && node scripts/write-amplify-env.mjs admin && pnpm build:admin
       artifacts:
         baseDirectory: .next
         files:
