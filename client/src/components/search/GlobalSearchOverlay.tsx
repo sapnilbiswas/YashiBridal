@@ -213,66 +213,70 @@ export function GlobalSearchOverlay({ open, onClose }: GlobalSearchOverlayProps)
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="bg-[#FAF8F5] border-b border-[#E7E1D8] shadow-2xl w-full max-h-[88vh] overflow-y-auto animate-panel-enter">
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-10 py-6 sm:py-8 space-y-6">
+      <div className="bg-[#FAF8F5] border-b border-[#E7E1D8] shadow-2xl w-full max-h-[92dvh] overflow-y-auto animate-panel-enter">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-10 py-4 sm:py-8 space-y-5 sm:space-y-6">
           {/* Header & Large Luxury Input */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
               navigateToSearch(searchTerm);
             }}
-            className="flex items-center gap-3 pb-4 border-b border-[#D8CFC3]"
+            className="flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3 pb-3.5 sm:pb-4 border-b border-[#D8CFC3]"
           >
-            <Search className="w-5 h-5 text-[#8E6640] shrink-0" aria-hidden="true" />
-            <input
-              ref={inputRef}
-              type="search"
-              role="combobox"
-              aria-autocomplete="list"
-              aria-expanded={Boolean(results)}
-              aria-controls="yb-global-search-listbox"
-              aria-activedescendant={
-                activeIndex >= 0 && selectableItems[activeIndex]
-                  ? selectableItems[activeIndex]!.id
-                  : undefined
-              }
-              value={searchTerm}
-              onChange={(e) => {
-                setSearchTerm(e.target.value);
-                setActiveIndex(-1);
-              }}
-              onKeyDown={handleInputKeyDown}
-              placeholder="Search ‘emerald green silk under 50000’, ‘zardozi’, SKU or bridal shade..."
-              aria-label="Search bridal products, colours, fabrics, crafts or occasions"
-              className="w-full py-1.5 text-base sm:text-xl font-editorial bg-transparent text-[#1C1917] placeholder:text-[#78716C]/75 focus:outline-none"
-            />
-            {trimmedTerm ? (
+            <div className="flex items-center gap-2.5 flex-1 min-w-0">
+              <Search className="w-5 h-5 text-[#8E6640] shrink-0" aria-hidden="true" />
+              <input
+                ref={inputRef}
+                type="search"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded={Boolean(results)}
+                aria-controls="yb-global-search-listbox"
+                aria-activedescendant={
+                  activeIndex >= 0 && selectableItems[activeIndex]
+                    ? selectableItems[activeIndex]!.id
+                    : undefined
+                }
+                value={searchTerm}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setActiveIndex(-1);
+                }}
+                onKeyDown={handleInputKeyDown}
+                placeholder="Search shade, silk, craft or SKU..."
+                aria-label="Search bridal products, colours, fabrics, crafts or occasions"
+                className="w-full min-w-0 py-1.5 text-base sm:text-xl font-editorial bg-transparent text-[#1C1917] placeholder:text-[#78716C]/75 outline-none focus:outline-none focus-visible:outline-none"
+              />
+              {trimmedTerm ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchTerm("");
+                    inputRef.current?.focus();
+                  }}
+                  className="text-xs uppercase tracking-wider text-[#78716C] hover:text-[#1C1917] px-1.5 shrink-0"
+                >
+                  Clear
+                </button>
+              ) : null}
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="submit"
+                className="px-3.5 sm:px-5 py-2 sm:py-2.5 text-[11px] sm:text-xs uppercase tracking-[0.12em] sm:tracking-[0.14em] text-white font-medium shrink-0 press-feedback"
+                style={{ backgroundColor: "var(--brand-primary)" }}
+              >
+                Discover
+              </button>
               <button
                 type="button"
-                onClick={() => {
-                  setSearchTerm("");
-                  inputRef.current?.focus();
-                }}
-                className="text-xs uppercase tracking-wider text-[#78716C] hover:text-[#1C1917] px-2"
+                onClick={onClose}
+                aria-label="Close search"
+                className="p-2 text-[#57534E] hover:text-[#1C1917] border border-transparent hover:border-[#E7E1D8]"
               >
-                Clear
+                <X className="w-5 h-5" />
               </button>
-            ) : null}
-            <button
-              type="submit"
-              className="px-5 py-2.5 text-xs uppercase tracking-[0.14em] text-white font-medium shrink-0 press-feedback"
-              style={{ backgroundColor: "var(--brand-primary)" }}
-            >
-              Discover
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close search"
-              className="p-2 text-[#57534E] hover:text-[#1C1917] border border-transparent hover:border-[#E7E1D8]"
-            >
-              <X className="w-5 h-5" />
-            </button>
+            </div>
           </form>
 
           {/* Parsed Natural-Language Intent Highlights */}

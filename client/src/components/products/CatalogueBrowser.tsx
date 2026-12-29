@@ -189,9 +189,18 @@ export function CatalogueBrowser({
   }, [urlSearch]);
 
   useEffect(() => {
-    if (drawerOpen) {
-      setDraftQueryString(searchParams.toString());
-    }
+    if (!drawerOpen) return;
+    setDraftQueryString(searchParams.toString());
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDrawerOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [drawerOpen, searchParams]);
 
   const effectiveFacets = discoveryFacets ?? facets.discoveryFacets;
@@ -806,7 +815,13 @@ export function CatalogueBrowser({
     <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 py-8 sm:py-12">
       {/* Quick Category Pills (on full catalogue & search pages) */}
       {!lockedCategorySlug && categories.length > 0 ? (
-        <div className="flex items-center gap-2 overflow-x-auto pb-4 mb-6 border-b border-[#E7E1D8]">
+        <div
+          className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-3.5 mb-5 border-b border-[#E7E1D8] pr-4"
+          style={{
+            maskImage: "linear-gradient(to right, black 0%, black 92%, transparent 100%)",
+            WebkitMaskImage: "linear-gradient(to right, black 0%, black 92%, transparent 100%)",
+          }}
+        >
           <button
             type="button"
             onClick={() =>
@@ -885,18 +900,41 @@ export function CatalogueBrowser({
       ) : null}
 
       {/* Top Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-6 mb-6 border-b border-[#E7E1D8]">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 sm:pb-6 mb-6 border-b border-[#E7E1D8]">
+        <div className="flex items-center justify-between gap-2 w-full sm:w-auto">
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
-            className="lg:hidden inline-flex items-center gap-2 px-3.5 py-2 text-xs uppercase tracking-wider border border-[#E7E1D8] bg-white"
+            className="lg:hidden inline-flex items-center gap-2 px-3.5 py-2 text-xs uppercase tracking-wider border border-[#E7E1D8] bg-white shrink-0"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
             Filters
             {activeChips.length > 0 ? ` (${activeChips.length})` : ""}
           </button>
-          <p className="text-sm text-[#57534E] inline-flex items-center gap-2">
+
+          <div className="flex sm:hidden items-center gap-2">
+            <label
+              htmlFor="catalogue-sort-mobile"
+              className="text-[11px] uppercase tracking-wider text-[#78716C]"
+            >
+              Sort
+            </label>
+            <select
+              id="catalogue-sort-mobile"
+              value={activeSort}
+              onChange={(e) => applyUpdates({ sort: e.target.value })}
+              className="px-2.5 py-2 text-xs bg-white border border-[#E7E1D8]"
+            >
+              <option value="featured">Featured</option>
+              <option value="relevance">Relevance</option>
+              <option value="newest">Newest</option>
+              <option value="price_asc">Price: Low to High</option>
+              <option value="price_desc">Price: High to Low</option>
+              <option value="name_asc">Name: A to Z</option>
+            </select>
+          </div>
+
+          <p className="hidden sm:inline-flex text-sm text-[#57534E] items-center gap-2">
             <span>
               Showing{" "}
               <span className="font-semibold text-[#1C1917]">
@@ -915,7 +953,25 @@ export function CatalogueBrowser({
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <p className="sm:hidden text-xs text-[#57534E] inline-flex items-center gap-2">
+          <span>
+            Showing{" "}
+            <span className="font-semibold text-[#1C1917]">
+              {products.length}
+            </span>{" "}
+            of <span className="font-semibold text-[#1C1917]">{total}</span>{" "}
+            pieces
+          </span>
+          {isPending ? (
+            <span
+              role="status"
+              aria-label="Updating catalogue"
+              className="inline-block w-12 h-2 bg-[#DED6CA] animate-skeleton-pulse"
+            />
+          ) : null}
+        </p>
+
+        <div className="hidden sm:flex items-center gap-3">
           <label
             htmlFor="catalogue-sort"
             className="text-xs uppercase tracking-wider text-[#78716C]"
@@ -1070,21 +1126,22 @@ export function CatalogueBrowser({
                 if (e.target === e.currentTarget) setDrawerOpen(false);
               }}
             >
-              <div className="bg-[#FAF8F5] w-80 max-w-[88vw] h-full flex flex-col shadow-2xl">
-                <div className="flex items-center justify-between px-6 py-4 border-b border-[#E7E1D8] shrink-0">
+              <div className="bg-[#FAF8F5] w-80 max-w-[90vw] h-dvh flex flex-col shadow-2xl">
+                <div className="flex items-center justify-between px-5 py-4 border-b border-[#E7E1D8] shrink-0">
                   <span className="font-editorial text-xl">Filter Pieces</span>
                   <button
                     type="button"
                     onClick={() => setDrawerOpen(false)}
                     aria-label="Close filters"
+                    className="w-10 h-10 -mr-2 inline-flex items-center justify-center"
                   >
                     <X className="w-5 h-5" />
                   </button>
                 </div>
-                <div className="flex-1 overflow-y-auto px-6 py-5">
+                <div className="flex-1 overflow-y-auto px-5 py-5">
                   {renderFilterSidebar(true)}
                 </div>
-                <div className="px-6 py-4 border-t border-[#E7E1D8] bg-white flex items-center gap-3 shrink-0">
+                <div className="px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-[#E7E1D8] bg-white flex items-center gap-3 shrink-0">
                   <button
                     type="button"
                     onClick={() => clearAll(true)}

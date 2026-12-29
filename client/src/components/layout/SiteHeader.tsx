@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { Menu, MessageCircle, Search, X, ChevronDown } from "lucide-react";
 import { buildCloudinaryUrl, safeCreateWhatsAppLink } from "@repo/utils";
@@ -55,6 +56,20 @@ export function SiteHeader({
     };
   }, [openMenu]);
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobileOpen]);
+
   const supportHref = safeCreateWhatsAppLink(
     whatsappNumber,
     `Hello ${brandName}! I would like styling assistance with your catalogue.`
@@ -64,20 +79,21 @@ export function SiteHeader({
     <header className="sticky top-0 z-40 bg-[#FAF8F5]/95 backdrop-blur-md border-b border-[#E7E1D8] yb-entrance-nav">
       {announcementEnabled && announcementText ? (
         <div
-          className="text-center text-[11px] sm:text-xs tracking-[0.14em] uppercase py-2 px-4 text-[#FAF8F5]"
+          className="text-center text-[10px] sm:text-xs tracking-[0.12em] sm:tracking-[0.14em] uppercase py-1.5 sm:py-2 px-3 sm:px-4 leading-snug text-[#FAF8F5]"
           style={{ backgroundColor: "var(--brand-primary)" }}
         >
           {announcementText}
         </div>
       ) : null}
 
-      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 h-16 sm:h-20 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3 lg:hidden">
+      <div className="max-w-[1360px] mx-auto px-3.5 sm:px-6 lg:px-10 h-14 sm:h-20 flex items-center justify-between gap-2 sm:gap-4">
+        <div className="flex items-center lg:hidden shrink-0">
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
             aria-label="Open navigation menu"
-            className="p-2 -ml-2 text-[#1C1917] hover:text-[var(--brand-accent)] transition-colors"
+            aria-expanded={mobileOpen}
+            className="w-10 h-10 -ml-1.5 inline-flex items-center justify-center text-[#1C1917] hover:text-[var(--brand-accent)] transition-colors"
           >
             <Menu className="w-5 h-5" />
           </button>
@@ -85,17 +101,17 @@ export function SiteHeader({
 
         <Link
           href="/"
-          className="flex items-center gap-3 shrink-0 group"
+          className="flex items-center gap-2 sm:gap-3 min-w-0 shrink group"
           aria-label={`${brandName} Home`}
         >
           {logoUrl ? (
             <img
               src={buildCloudinaryUrl(logoUrl, 400, "1:1")}
               alt={brandName}
-              className="h-9 w-9 rounded-full object-cover ring-1 ring-[#A67C52]/60 bg-[#1C1917] shrink-0"
+              className="h-8 w-8 sm:h-9 sm:w-9 rounded-full object-cover ring-1 ring-[#A67C52]/60 bg-[#1C1917] shrink-0"
             />
           ) : null}
-          <span className="font-editorial text-2xl sm:text-[1.7rem] font-semibold tracking-[0.04em] text-[#1C1917]">
+          <span className="font-editorial text-xl sm:text-[1.7rem] font-semibold tracking-[0.03em] sm:tracking-[0.04em] text-[#1C1917] truncate">
             {brandName}
           </span>
         </Link>
@@ -227,12 +243,12 @@ export function SiteHeader({
           </Link>
         </nav>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           <button
             type="button"
             onClick={() => setSearchOpen((v) => !v)}
             aria-label="Search products"
-            className="inline-flex items-center gap-2 px-3 py-2 text-sm text-[#1C1917] hover:text-[var(--brand-accent)] transition-colors border border-transparent hover:border-[#E7E1D8]"
+            className="inline-flex items-center justify-center gap-2 w-10 h-10 sm:w-auto sm:h-auto sm:px-3 sm:py-2 text-sm text-[#1C1917] hover:text-[var(--brand-accent)] transition-colors border border-transparent hover:border-[#E7E1D8]"
           >
             <Search className="w-4 h-4 sm:w-5 sm:h-5" />
             <span className="hidden md:inline text-xs uppercase tracking-[0.12em]">Search</span>
@@ -243,13 +259,14 @@ export function SiteHeader({
               href={supportHref}
               target="_blank"
               rel="noopener noreferrer"
+              aria-label="WhatsApp Concierge"
               onClick={() =>
                 trackAnalyticsClient({ eventType: "WHATSAPP_SUPPORT_CLICK" })
               }
-              className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-medium text-white transition-colors"
+              className="inline-flex items-center justify-center gap-2 w-10 h-10 sm:w-auto sm:h-auto sm:px-4 sm:py-2 text-xs sm:text-sm font-medium text-white transition-colors"
               style={{ backgroundColor: "var(--brand-primary)" }}
             >
-              <MessageCircle className="w-4 h-4" />
+              <MessageCircle className="w-4 h-4 shrink-0" />
               <span className="hidden sm:inline">WhatsApp Concierge</span>
             </a>
           ) : null}
@@ -258,116 +275,164 @@ export function SiteHeader({
 
       <GlobalSearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />
 
-      {mobileOpen ? (
-        <div
-          className="fixed inset-0 z-50 lg:hidden bg-black/40 animate-media-reveal"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Mobile Navigation"
-        >
-          <div className="bg-[#FAF8F5] w-80 max-w-[85vw] h-full p-6 flex flex-col justify-between overflow-y-auto shadow-2xl animate-route-enter">
-            <div className="space-y-6">
-              <div className="flex items-center justify-between border-b border-[#E7E1D8] pb-4">
-                <span className="font-editorial text-2xl font-semibold">
-                  {brandName}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setMobileOpen(false)}
-                  aria-label="Close navigation menu"
-                  className="p-2 -mr-2"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
+      {/* Portaled to document.body so header backdrop-blur / animation never clips fixed positioning */}
+      {mobileOpen && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              className="fixed inset-0 z-50 lg:hidden bg-black/45 backdrop-blur-[1px]"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Mobile Navigation"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setMobileOpen(false);
+              }}
+            >
+              <div className="bg-[#FAF8F5] w-[320px] max-w-[86vw] h-dvh flex flex-col justify-between shadow-2xl border-r border-[#E7E1D8]">
+                <div className="flex items-center justify-between px-5 py-4 border-b border-[#E7E1D8] shrink-0">
+                  <Link
+                    href="/"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex items-center gap-2.5 min-w-0"
+                  >
+                    {logoUrl ? (
+                      <img
+                        src={buildCloudinaryUrl(logoUrl, 400, "1:1")}
+                        alt=""
+                        aria-hidden="true"
+                        className="h-7 w-7 rounded-full object-cover ring-1 ring-[#A67C52]/60 bg-[#1C1917] shrink-0"
+                      />
+                    ) : null}
+                    <span className="font-editorial text-xl font-semibold text-[#1C1917] truncate">
+                      {brandName}
+                    </span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setMobileOpen(false)}
+                    aria-label="Close navigation menu"
+                    className="w-10 h-10 -mr-2 inline-flex items-center justify-center text-[#1C1917] hover:text-[var(--brand-accent)]"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
 
-              <div className="space-y-3">
-                <Link
-                  href="/products"
-                  onClick={() => setMobileOpen(false)}
-                  className="block py-1.5 text-base font-medium"
-                >
-                  All Products
-                </Link>
-                <div className="pt-2 border-t border-[#E7E1D8]">
-                  <Link
-                    href="/categories"
-                    onClick={() => setMobileOpen(false)}
-                    className="block text-[11px] uppercase tracking-[0.15em] text-[var(--brand-accent)] font-semibold mb-2"
-                  >
-                    All Categories
-                  </Link>
-                  {categories.map((cat) => (
+                <div className="flex-1 overflow-y-auto px-5 py-5 space-y-5">
+                  <div className="space-y-1">
                     <Link
-                      key={cat.id}
-                      href={`/categories/${cat.slug}`}
+                      href="/products"
                       onClick={() => setMobileOpen(false)}
-                      className="block py-1.5 text-sm text-[#57534E]"
+                      className="flex items-center justify-between py-2.5 px-3 bg-white border border-[#E7E1D8] text-sm font-semibold text-[#1C1917] hover:border-[#A67C52]"
                     >
-                      {cat.name}
+                      <span>Explore All Pieces</span>
+                      <span className="text-[11px] uppercase tracking-[0.14em] text-[#8E6640]">
+                        Catalogue
+                      </span>
                     </Link>
-                  ))}
-                </div>
-                <div className="pt-2 border-t border-[#E7E1D8]">
-                  <Link
-                    href="/collections"
-                    onClick={() => setMobileOpen(false)}
-                    className="block text-[11px] uppercase tracking-[0.15em] text-[var(--brand-accent)] font-semibold mb-2"
-                  >
-                    All Collections
-                  </Link>
-                  {collections.map((col) => (
-                    <Link
-                      key={col.id}
-                      href={`/collections/${col.slug}`}
-                      onClick={() => setMobileOpen(false)}
-                      className="block py-1.5 text-sm text-[#57534E]"
-                    >
-                      {col.name}
-                    </Link>
-                  ))}
-                </div>
-                <div className="pt-2 border-t border-[#E7E1D8] space-y-2">
-                  <Link
-                    href="/about"
-                    onClick={() => setMobileOpen(false)}
-                    className="block py-1.5 text-sm font-medium"
-                  >
-                    About Atelier
-                  </Link>
-                  <Link
-                    href="/contact"
-                    onClick={() => setMobileOpen(false)}
-                    className="block py-1.5 text-sm font-medium"
-                  >
-                    Contact & Studio
-                  </Link>
-                  <Link
-                    href="/privacy"
-                    onClick={() => setMobileOpen(false)}
-                    className="block py-1.5 text-sm font-medium"
-                  >
-                    Privacy & WhatsApp Updates
-                  </Link>
-                </div>
-              </div>
-            </div>
+                  </div>
 
-            {supportHref ? (
-              <a
-                href={supportHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-6 w-full inline-flex items-center justify-center gap-2 py-3 px-4 text-sm font-medium text-white"
-                style={{ backgroundColor: "var(--brand-primary)" }}
-              >
-                <MessageCircle className="w-4 h-4" />
-                Chat on WhatsApp
-              </a>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
+                  <div className="pt-4 border-t border-[#E7E1D8]">
+                    <div className="flex items-center justify-between mb-2.5">
+                      <span className="text-[11px] uppercase tracking-[0.16em] text-[#8E6640] font-semibold">
+                        Categories
+                      </span>
+                      <Link
+                        href="/categories"
+                        onClick={() => setMobileOpen(false)}
+                        className="text-[11px] uppercase tracking-[0.12em] text-[#57534E] underline underline-offset-4"
+                      >
+                        View All
+                      </Link>
+                    </div>
+                    <div className="grid grid-cols-1 gap-0.5">
+                      {categories.map((cat) => (
+                        <Link
+                          key={cat.id}
+                          href={`/categories/${cat.slug}`}
+                          onClick={() => setMobileOpen(false)}
+                          className="block py-2 px-2 text-sm text-[#1C1917] hover:bg-[#F3EFE9] rounded-sm transition-colors"
+                        >
+                          {cat.name}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+
+                  {collections.length > 0 ? (
+                    <div className="pt-4 border-t border-[#E7E1D8]">
+                      <div className="flex items-center justify-between mb-2.5">
+                        <span className="text-[11px] uppercase tracking-[0.16em] text-[#8E6640] font-semibold">
+                          Collections
+                        </span>
+                        <Link
+                          href="/collections"
+                          onClick={() => setMobileOpen(false)}
+                          className="text-[11px] uppercase tracking-[0.12em] text-[#57534E] underline underline-offset-4"
+                        >
+                          View All
+                        </Link>
+                      </div>
+                      <div className="grid grid-cols-1 gap-0.5">
+                        {collections.map((col) => (
+                          <Link
+                            key={col.id}
+                            href={`/collections/${col.slug}`}
+                            onClick={() => setMobileOpen(false)}
+                            className="block py-2 px-2 text-sm text-[#57534E] hover:text-[#1C1917] hover:bg-[#F3EFE9] rounded-sm transition-colors"
+                          >
+                            {col.name}
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+
+                  <div className="pt-4 border-t border-[#E7E1D8] space-y-1">
+                    <Link
+                      href="/about"
+                      onClick={() => setMobileOpen(false)}
+                      className="block py-2 px-2 text-sm font-medium text-[#1C1917] hover:bg-[#F3EFE9]"
+                    >
+                      About Atelier
+                    </Link>
+                    <Link
+                      href="/contact"
+                      onClick={() => setMobileOpen(false)}
+                      className="block py-2 px-2 text-sm font-medium text-[#1C1917] hover:bg-[#F3EFE9]"
+                    >
+                      Contact &amp; Studio
+                    </Link>
+                    <Link
+                      href="/privacy"
+                      onClick={() => setMobileOpen(false)}
+                      className="block py-2 px-2 text-sm font-medium text-[#57534E] hover:bg-[#F3EFE9]"
+                    >
+                      Privacy &amp; WhatsApp Updates
+                    </Link>
+                  </div>
+                </div>
+
+                {supportHref ? (
+                  <div className="px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-[#E7E1D8] bg-white shrink-0">
+                    <a
+                      href={supportHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() =>
+                        trackAnalyticsClient({ eventType: "WHATSAPP_SUPPORT_CLICK" })
+                      }
+                      className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 text-sm font-medium text-white"
+                      style={{ backgroundColor: "var(--brand-primary)" }}
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      Chat on WhatsApp
+                    </a>
+                  </div>
+                ) : null}
+              </div>
+            </div>,
+            document.body
+          )
+        : null}
     </header>
   );
 }

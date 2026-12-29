@@ -194,17 +194,17 @@ export function ProductDetailView({
   };
 
   return (
-    <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 py-8 sm:py-12 pb-28 lg:pb-16">
-      <nav aria-label="Breadcrumb" className="text-xs text-[#78716C] mb-6 flex items-center gap-2">
-        <Link href="/" className="hover:text-[#1C1917]">
+    <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 py-6 sm:py-12 pb-28 lg:pb-16">
+      <nav aria-label="Breadcrumb" className="text-xs text-[#78716C] mb-5 sm:mb-6 flex items-center gap-1.5 sm:gap-2 min-w-0">
+        <Link href="/" className="hover:text-[#1C1917] shrink-0 whitespace-nowrap">
           Home
         </Link>
-        <span>/</span>
-        <Link href={`/categories/${product.category.slug}`} className="hover:text-[#1C1917]">
+        <span className="shrink-0">/</span>
+        <Link href={`/categories/${product.category.slug}`} className="hover:text-[#1C1917] shrink-0 whitespace-nowrap">
           {product.category.name}
         </Link>
-        <span>/</span>
-        <span className="text-[#1C1917] font-medium truncate">{product.name}</span>
+        <span className="shrink-0">/</span>
+        <span className="text-[#1C1917] font-medium truncate min-w-0 flex-1">{product.name}</span>
       </nav>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14">
@@ -336,7 +336,7 @@ export function ProductDetailView({
           )}
 
           {images.length > 1 ? (
-            <div className="grid grid-cols-5 gap-3">
+            <div className="grid grid-cols-5 gap-2 sm:gap-3">
               {images.map((img, idx) => {
                 const thumbIsVideo = isVideoMedia(img.secureUrl, img.format);
                 return (
@@ -619,7 +619,7 @@ export function ProductDetailView({
 
       {/* Sticky Mobile WhatsApp Enquiry Bar (shown only after scrolling past primary CTA) */}
       {stickyBarVisible ? (
-        <div className="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-white/95 backdrop-blur border-t border-[#E7E1D8] px-4 py-3 flex items-center justify-between gap-3 shadow-lg animate-card-enter">
+        <div className="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-white/95 backdrop-blur border-t border-[#E7E1D8] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-3 shadow-lg animate-card-enter">
         <div>
           <p className="text-xs text-[#78716C] truncate max-w-[140px]">{product.name}</p>
           <p className="text-sm font-semibold text-[#1C1917]">{formatINR(indicativeTotalPaise)}</p>
