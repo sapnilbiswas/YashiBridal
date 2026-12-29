@@ -37,9 +37,14 @@ export function SiteFooter({
     <footer className="bg-[#1C1917] text-[#E7E1D8] mt-14">
       <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 py-14 sm:py-20 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
         <div className="space-y-4">
-          <h2 className="font-editorial text-2xl sm:text-3xl text-white tracking-wide">
-            {brandName}
-          </h2>
+          <div>
+            <h2 className="font-editorial text-2xl sm:text-3xl text-white tracking-wide">
+              {brandName}
+            </h2>
+            <p className="text-[11px] uppercase tracking-[0.2em] text-[#A67C52] font-medium mt-1">
+              by New Prem Nagar
+            </p>
+          </div>
           <p className="text-sm text-[#A8A29E] leading-relaxed">{brandTagline}</p>
           <p className="text-xs text-[#78716C] leading-relaxed">
             This platform showcases curated pieces for direct WhatsApp enquiry. Final
@@ -168,7 +173,7 @@ export function SiteFooter({
         </div>
       </div>
       <div className="border-t border-[#292524] py-6 px-4 text-center text-xs text-[#78716C]">
-        © {new Date().getFullYear()} {brandName}. Curated Catalogue & Direct WhatsApp Enquiries.
+        © {new Date().getFullYear()} {brandName} by New Prem Nagar. Curated Catalogue &amp; Direct WhatsApp Enquiries.
       </div>
     </footer>
   );

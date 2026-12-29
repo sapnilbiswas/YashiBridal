@@ -82,7 +82,7 @@ export function HeroSection({
         {/* Immediate SSR hero copy & CTAs — zero blocking preloaders */}
         <div className="lg:col-span-7 space-y-5 sm:space-y-6">
           <p className="text-[11px] sm:text-xs uppercase tracking-[0.2em] sm:tracking-[0.22em] text-[var(--brand-accent)] font-semibold yb-hero-eyebrow">
-            {brandName} · Curated Couture Catalogue
+            {brandName} · by New Prem Nagar
           </p>
           <h1 className="font-editorial text-[2.35rem] sm:text-5xl lg:text-6xl xl:text-[4.25rem] leading-[1.06] font-medium text-[#1C1917] tracking-[-0.015em]">
             {headlineWords.map((word, idx) => (

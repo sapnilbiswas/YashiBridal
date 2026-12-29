@@ -111,8 +111,13 @@ export function SiteHeader({
               className="h-8 w-8 sm:h-9 sm:w-9 rounded-full object-cover ring-1 ring-[#A67C52]/60 bg-[#1C1917] shrink-0"
             />
           ) : null}
-          <span className="font-editorial text-xl sm:text-[1.7rem] font-semibold tracking-[0.03em] sm:tracking-[0.04em] text-[#1C1917] truncate">
-            {brandName}
+          <span className="flex flex-col leading-none min-w-0">
+            <span className="font-editorial text-lg sm:text-[1.6rem] font-semibold tracking-[0.03em] sm:tracking-[0.04em] text-[#1C1917] truncate">
+              {brandName}
+            </span>
+            <span className="text-[9px] sm:text-[10px] uppercase tracking-[0.16em] text-[#78716C] font-medium mt-0.5 truncate">
+              by New Prem Nagar
+            </span>
           </span>
         </Link>
 
@@ -299,11 +304,16 @@ export function SiteHeader({
                         src={buildCloudinaryUrl(logoUrl, 400, "1:1")}
                         alt=""
                         aria-hidden="true"
-                        className="h-7 w-7 rounded-full object-cover ring-1 ring-[#A67C52]/60 bg-[#1C1917] shrink-0"
+                        className="h-8 w-8 rounded-full object-cover ring-1 ring-[#A67C52]/60 bg-[#1C1917] shrink-0"
                       />
                     ) : null}
-                    <span className="font-editorial text-xl font-semibold text-[#1C1917] truncate">
-                      {brandName}
+                    <span className="flex flex-col leading-none min-w-0">
+                      <span className="font-editorial text-xl font-semibold text-[#1C1917] truncate">
+                        {brandName}
+                      </span>
+                      <span className="text-[9px] uppercase tracking-[0.16em] text-[#78716C] font-medium mt-0.5 truncate">
+                        by New Prem Nagar
+                      </span>
                     </span>
                   </Link>
                   <button

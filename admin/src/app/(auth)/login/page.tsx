@@ -44,6 +44,14 @@ export default function AdminLoginPage() {
           <div className="mx-auto w-11 h-11 rounded-full bg-[#2C1810] text-[#E5C89B] flex items-center justify-center">
             <ShieldCheck className="w-5 h-5" />
           </div>
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8E6640]">
+              Yashi Bridal
+            </p>
+            <p className="text-[10px] uppercase tracking-[0.16em] text-slate-500 mt-0.5">
+              by New Prem Nagar
+            </p>
+          </div>
           <h1 className="text-2xl font-semibold text-slate-900">
             Administrator Sign In
           </h1>
