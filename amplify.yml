@@ -10,18 +10,7 @@ applications:
             - cd .. && pnpm install --frozen-lockfile && pnpm --filter @repo/database db:generate
         build:
           commands:
-            - test -n "$DATABASE_URL" || (echo "ERROR: DATABASE_URL is missing in Client Amplify settings" && exit 1)
-            - |
-              cat <<EOF > .env.production
-              NODE_ENV=production
-              DATABASE_URL=$DATABASE_URL
-              DB_POOL_MAX=${DB_POOL_MAX:-3}
-              NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL:-https://www.example.com}
-              CLOUDINARY_CLOUD_NAME=${CLOUDINARY_CLOUD_NAME:-}
-              REVALIDATION_SECRET=${REVALIDATION_SECRET:-}
-              ANALYTICS_ENABLED=${ANALYTICS_ENABLED:-true}
-              EOF
-            - cd .. && pnpm build:client
+            - cd .. && node scripts/write-amplify-env.mjs client && pnpm build:client
       artifacts:
         baseDirectory: .next
         files:
@@ -43,35 +32,7 @@ applications:
             - cd .. && pnpm install --frozen-lockfile && pnpm --filter @repo/database db:generate
         build:
           commands:
-            - test -n "$DATABASE_URL" || (echo "ERROR: DATABASE_URL is missing in Admin Amplify settings" && exit 1)
-            - test -n "$BETTER_AUTH_SECRET" || (echo "ERROR: BETTER_AUTH_SECRET is missing in Admin Amplify settings" && exit 1)
-            - |
-              cat <<EOF > .env.production
-              NODE_ENV=production
-              DATABASE_URL=$DATABASE_URL
-              DB_POOL_MAX=${DB_POOL_MAX:-3}
-              BETTER_AUTH_SECRET=$BETTER_AUTH_SECRET
-              BETTER_AUTH_URL=${BETTER_AUTH_URL:-https://admin.example.com}
-              BETTER_AUTH_TRUSTED_ORIGINS=${BETTER_AUTH_TRUSTED_ORIGINS:-https://admin.example.com}
-              NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL:-https://admin.example.com}
-              STOREFRONT_URL=${STOREFRONT_URL:-https://www.example.com}
-              REVALIDATION_SECRET=${REVALIDATION_SECRET:-}
-              CLOUDINARY_CLOUD_NAME=${CLOUDINARY_CLOUD_NAME:-}
-              CLOUDINARY_API_KEY=${CLOUDINARY_API_KEY:-}
-              CLOUDINARY_API_SECRET=${CLOUDINARY_API_SECRET:-}
-              WHATSAPP_ACCESS_TOKEN=${WHATSAPP_ACCESS_TOKEN:-}
-              WHATSAPP_PHONE_NUMBER_ID=${WHATSAPP_PHONE_NUMBER_ID:-}
-              WHATSAPP_BUSINESS_ACCOUNT_ID=${WHATSAPP_BUSINESS_ACCOUNT_ID:-}
-              WHATSAPP_VERIFY_TOKEN=${WHATSAPP_VERIFY_TOKEN:-}
-              WHATSAPP_APP_SECRET=${WHATSAPP_APP_SECRET:-}
-              WHATSAPP_GRAPH_API_VERSION=${WHATSAPP_GRAPH_API_VERSION:-v24.0}
-              WHATSAPP_SEND_MODE=${WHATSAPP_SEND_MODE:-live}
-              CRON_SECRET=${CRON_SECRET:-}
-              CAMPAIGN_WORKER_LAMBDA_NAME=${CAMPAIGN_WORKER_LAMBDA_NAME:-}
-              AWS_LAMBDA_ACCESS_KEY_ID=${AWS_LAMBDA_ACCESS_KEY_ID:-}
-              AWS_LAMBDA_SECRET_ACCESS_KEY=${AWS_LAMBDA_SECRET_ACCESS_KEY:-}
-              EOF
-            - cd .. && pnpm build:admin
+            - cd .. && node scripts/write-amplify-env.mjs admin && pnpm build:admin
       artifacts:
         baseDirectory: .next
         files:
