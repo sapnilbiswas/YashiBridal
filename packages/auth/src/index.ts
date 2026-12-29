@@ -21,61 +21,87 @@ function resolveTrustedOrigins(): string[] {
   );
 }
 
-export const auth = betterAuth({
-  database: prismaAdapter(prisma, {
-    provider: "postgresql",
-  }),
-  secret:
-    process.env.BETTER_AUTH_SECRET ||
-    (!isProduction
-      ? "dev-only-better-auth-secret-change-in-production-32chars"
-      : undefined),
-  baseURL: process.env.BETTER_AUTH_URL || "http://localhost:3001",
-  trustedOrigins: resolveTrustedOrigins(),
-  advanced: {
-    useSecureCookies: isProduction,
-    defaultCookieAttributes: {
-      httpOnly: true,
-      sameSite: "lax",
-      path: "/",
-      secure: isProduction,
+function createAuth() {
+  return betterAuth({
+    database: prismaAdapter(prisma, {
+      provider: "postgresql",
+    }),
+    secret:
+      process.env.BETTER_AUTH_SECRET ||
+      (!isProduction
+        ? "dev-only-better-auth-secret-change-in-production-32chars"
+        : undefined),
+    baseURL: process.env.BETTER_AUTH_URL || "http://localhost:3001",
+    trustedOrigins: resolveTrustedOrigins(),
+    advanced: {
+      useSecureCookies: isProduction,
+      defaultCookieAttributes: {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        secure: isProduction,
+      },
     },
-  },
-  emailAndPassword: {
-    enabled: true,
-    disableSignUp: true,
-    minPasswordLength: 12,
-  },
-  session: {
-    expiresIn: 60 * 60 * 24 * 7, // 7 days
-    updateAge: 60 * 60 * 24,
-    cookieCache: {
+    emailAndPassword: {
       enabled: true,
-      maxAge: 60 * 5,
+      disableSignUp: true,
+      minPasswordLength: 12,
     },
-  },
-  rateLimit: {
-    enabled: true,
-    window: 60,
-    max: 15,
-  },
-  user: {
-    additionalFields: {
-      role: {
-        type: "string",
-        required: false,
-        defaultValue: "CATALOG_MANAGER",
-        input: false,
-      },
-      isActive: {
-        type: "boolean",
-        required: false,
-        defaultValue: true,
-        input: false,
+    session: {
+      expiresIn: 60 * 60 * 24 * 7, // 7 days
+      updateAge: 60 * 60 * 24,
+      cookieCache: {
+        enabled: true,
+        maxAge: 60 * 5,
       },
     },
+    rateLimit: {
+      enabled: true,
+      window: 60,
+      max: 15,
+    },
+    user: {
+      additionalFields: {
+        role: {
+          type: "string",
+          required: false,
+          defaultValue: "CATALOG_MANAGER",
+          input: false,
+        },
+        isActive: {
+          type: "boolean",
+          required: false,
+          defaultValue: true,
+          input: false,
+        },
+      },
+    },
+    plugins: [nextCookies()],
+  });
+}
+
+type BetterAuthInstance = ReturnType<typeof createAuth>;
+const globalForAuth = globalThis as unknown as {
+  __yashiBetterAuth?: BetterAuthInstance;
+};
+
+/**
+ * Lazily construct Better Auth on first request rather than module evaluation
+ * so async external DB modules have fully settled under Next.js/OpenNext preloading.
+ */
+export function getAuth(): BetterAuthInstance {
+  if (!globalForAuth.__yashiBetterAuth) {
+    globalForAuth.__yashiBetterAuth = createAuth();
+  }
+  return globalForAuth.__yashiBetterAuth;
+}
+
+export const auth: BetterAuthInstance = new Proxy({} as BetterAuthInstance, {
+  get(_target, prop, receiver) {
+    const instance = getAuth();
+    const value = Reflect.get(instance, prop, receiver);
+    return typeof value === "function" ? value.bind(instance) : value;
   },
-  plugins: [nextCookies()],
 });
 
 export interface AdminSessionUser {
@@ -114,7 +140,7 @@ export function hasAdminPermission(
 export async function getAdminSession(
   requestHeaders: Headers
 ): Promise<AdminSessionUser | null> {
-  const session = await auth.api.getSession({
+  const session = await getAuth().api.getSession({
     headers: requestHeaders,
   });
 
