@@ -44,6 +44,7 @@ export async function generateMetadata(): Promise<Metadata> {
     alternates: {
       canonical: "./",
     },
+    ...(settings?.faviconUrl ? { icons: { icon: settings.faviconUrl } } : {}),
     title: {
       default: `${brandName} — ${tagline}`,
       template: `%s | ${brandName}`,
