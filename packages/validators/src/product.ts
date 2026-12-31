@@ -160,6 +160,24 @@ export const productFilterQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(48).default(12),
 });
 
+const mediaUrlOrPathSchema = z
+  .string()
+  .trim()
+  .max(1000)
+  .refine(
+    (val) => {
+      if (!val) return true;
+      if (val.startsWith("/") && !val.startsWith("//")) return true;
+      try {
+        const u = new URL(val);
+        return u.protocol === "https:" || u.protocol === "http:";
+      } catch {
+        return false;
+      }
+    },
+    { message: "Must be an http(s) URL or a site-relative / path" }
+  );
+
 export const createCategorySchema = z.object({
   name: z.string().trim().min(2).max(100),
   slug: z
@@ -169,14 +187,16 @@ export const createCategorySchema = z.object({
     .max(120)
     .transform((s) => slugify(s)),
   description: z.string().trim().max(1000).optional().default(""),
-  imageUrl: z.string().url().optional().nullable(),
+  imageUrl: mediaUrlOrPathSchema.optional().nullable(),
   displayOrder: z.number().int().min(0).default(0),
   isActive: z.boolean().default(true),
   seoTitle: z.string().trim().max(160).optional().nullable(),
   seoDescription: z.string().trim().max(320).optional().nullable(),
 });
 
-export const updateCategorySchema = createCategorySchema.partial();
+export const updateCategorySchema = createCategorySchema.partial().extend({
+  isArchived: z.boolean().optional(),
+});
 
 export const createCollectionSchema = z.object({
   name: z.string().trim().min(2).max(100),
@@ -187,7 +207,7 @@ export const createCollectionSchema = z.object({
     .max(120)
     .transform((s) => slugify(s)),
   description: z.string().trim().max(1000).optional().default(""),
-  imageUrl: z.string().url().optional().nullable(),
+  imageUrl: mediaUrlOrPathSchema.optional().nullable(),
   isFeatured: z.boolean().default(false),
   isActive: z.boolean().default(true),
   displayOrder: z.number().int().min(0).default(0),
@@ -196,4 +216,6 @@ export const createCollectionSchema = z.object({
   productIds: z.array(z.string()).optional(),
 });
 
-export const updateCollectionSchema = createCollectionSchema.partial();
+export const updateCollectionSchema = createCollectionSchema.partial().extend({
+  isArchived: z.boolean().optional(),
+});

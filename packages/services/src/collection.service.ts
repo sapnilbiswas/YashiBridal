@@ -29,12 +29,16 @@ export async function getPublicCollectionBySlug(slug: string) {
   });
 }
 
-export async function listAdminCollections() {
+export async function listAdminCollections(includeArchived = false) {
   return prisma.collection.findMany({
-    where: { isArchived: false },
+    where: includeArchived ? {} : { isArchived: false },
     orderBy: [{ displayOrder: "asc" }, { name: "asc" }],
     include: {
       _count: { select: { products: true } },
+      products: {
+        select: { productId: true },
+        orderBy: { displayOrder: "asc" },
+      },
     },
   });
 }
@@ -117,6 +121,33 @@ export async function updateCollection(
     tags: [STOREFRONT_CACHE_TAGS.COLLECTIONS, STOREFRONT_CACHE_TAGS.HOMEPAGE],
     paths: ["/", "/products", `/collections/${collection.slug}`],
     reason: "collection_updated",
+  });
+
+  return collection;
+}
+
+export async function archiveCollection(
+  id: string,
+  actor: { id: string; email: string }
+) {
+  const collection = await prisma.collection.update({
+    where: { id },
+    data: { isArchived: true, isActive: false },
+  });
+
+  await recordAuditLog({
+    actorUserId: actor.id,
+    actorEmail: actor.email,
+    action: "COLLECTION_ARCHIVED",
+    resourceType: "Collection",
+    resourceId: collection.id,
+    metadata: { name: collection.name },
+  });
+
+  await triggerStorefrontRevalidation({
+    tags: [STOREFRONT_CACHE_TAGS.COLLECTIONS, STOREFRONT_CACHE_TAGS.HOMEPAGE],
+    paths: ["/", "/products", "/collections"],
+    reason: "collection_archived",
   });
 
   return collection;

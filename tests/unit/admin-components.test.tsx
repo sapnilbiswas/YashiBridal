@@ -4,6 +4,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { AppearanceForm } from "../../admin/src/components/forms/AppearanceForm";
 import { SettingsForm } from "../../admin/src/components/forms/SettingsForm";
+import { CategoriesManager } from "../../admin/src/components/products/CategoriesManager";
+import { CollectionsManager } from "../../admin/src/components/products/CollectionsManager";
 
 describe("Admin AppearanceForm & SettingsForm controls", () => {
   it("supports reordering sections, toggling visibility, editing promotional banner, and publishing", async () => {
@@ -129,6 +131,85 @@ describe("Admin AppearanceForm & SettingsForm controls", () => {
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith("/api/settings", expect.any(Object))
     );
+
+    vi.unstubAllGlobals();
+  });
+
+  it("opens Category edit modal with imageUrl & SEO fields and patches /api/categories/[id]", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ items: [] }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <CategoriesManager
+        initialItems={[
+          {
+            id: "cat_1",
+            name: "Bridal Lehengas",
+            slug: "bridal-lehengas",
+            description: "Handcrafted silhouettes",
+            imageUrl: "/images/hero.jpg",
+            displayOrder: 1,
+            isActive: true,
+            _count: { products: 10 },
+          },
+        ]}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(screen.getByText("Edit Category")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Save Category/i }));
+
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith("/api/categories/cat_1", expect.objectContaining({ method: "PATCH" }))
+    );
+
+    vi.unstubAllGlobals();
+  });
+
+  it("supports Collection product assignment picker and PATCH update", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ items: [] }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <CollectionsManager
+        initialItems={[
+          {
+            id: "col_1",
+            name: "Royal Zardozi 2026",
+            slug: "royal-zardozi-2026",
+            description: "Signature edit",
+            imageUrl: "/images/col.jpg",
+            displayOrder: 1,
+            isFeatured: true,
+            isActive: true,
+            _count: { products: 1 },
+            products: [{ productId: "p1" }],
+          },
+        ]}
+        productOptions={[
+          { id: "p1", name: "Crimson Lehenga", slug: "crimson-lehenga" },
+          { id: "p2", name: "Emerald Saree", slug: "emerald-saree" },
+        ]}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.click(screen.getByText("Emerald Saree"));
+    fireEvent.click(screen.getByRole("button", { name: /Save Collection/i }));
+
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith("/api/collections/col_1", expect.objectContaining({ method: "PATCH" }))
+    );
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(String(init.body)) as { productIds: string[] };
+    expect(body.productIds).toEqual(["p1", "p2"]);
 
     vi.unstubAllGlobals();
   });

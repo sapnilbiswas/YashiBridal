@@ -4,7 +4,8 @@ import { withAdminApiAuth } from "@/lib/admin-auth";
 
 export async function GET(req: NextRequest) {
   return withAdminApiAuth(req.headers, undefined, async () => {
-    const items = await listAdminCategories();
+    const includeArchived = req.nextUrl.searchParams.get("includeArchived") === "true";
+    const items = await listAdminCategories(includeArchived);
     return NextResponse.json({ items });
   });
 }

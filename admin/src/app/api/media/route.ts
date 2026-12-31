@@ -5,10 +5,15 @@ import { withAdminApiAuth } from "@/lib/admin-auth";
 export async function GET(req: NextRequest) {
   return withAdminApiAuth(req.headers, undefined, async () => {
     const sp = req.nextUrl.searchParams;
+    const rawMediaType = sp.get("mediaType");
+    const mediaType =
+      rawMediaType === "image" || rawMediaType === "video" ? rawMediaType : "all";
     const data = await listMediaLibrary({
       page: Number(sp.get("page") ?? 1),
-      pageSize: Number(sp.get("pageSize") ?? 30),
+      pageSize: Number(sp.get("pageSize") ?? 48),
       unassignedOnly: sp.get("unassigned") === "true",
+      search: sp.get("search") ?? undefined,
+      mediaType,
     });
     return NextResponse.json(data);
   });

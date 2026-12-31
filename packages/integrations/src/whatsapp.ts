@@ -73,17 +73,29 @@ export function getWhatsAppConnectionStatus(): WhatsAppConnectionStatus {
   const wabaId = process.env.WHATSAPP_BUSINESS_ACCOUNT_ID?.trim();
   const version = process.env.WHATSAPP_GRAPH_API_VERSION?.trim() || "v24.0";
 
-  const validated = validateWhatsAppSendMode(nodeEnv, requestedMode, token, phoneId);
+  let mode: "live" | "mock" = requestedMode;
+  let configured: boolean;
+  let warning: string | undefined;
+
+  try {
+    const validated = validateWhatsAppSendMode(nodeEnv, requestedMode, token, phoneId);
+    mode = validated.mode;
+    configured = validated.configured;
+    warning = validated.warning;
+  } catch (err) {
+    configured = false;
+    warning = err instanceof Error ? err.message : "WhatsApp credentials pending configuration.";
+  }
 
   return {
-    mode: validated.mode,
-    configured: validated.configured,
+    mode,
+    configured,
     graphApiVersion: version,
     hasWebhookSecret: Boolean(process.env.WHATSAPP_APP_SECRET?.trim()),
     hasVerifyToken: Boolean(process.env.WHATSAPP_VERIFY_TOKEN?.trim()),
     phoneNumberIdMasked: maskId(phoneId),
     wabaIdMasked: maskId(wabaId),
-    warning: validated.warning,
+    warning,
   };
 }
 

@@ -68,6 +68,8 @@ interface VariantDraft {
   sku: string;
   color: string;
   size: string;
+  imageUrl: string;
+  isActive: boolean;
   priceOverrideRupees: string;
 }
 
@@ -108,6 +110,8 @@ export function ProductsManager({
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [categoryFilter, setCategoryFilter] = useState("");
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkBusy, setBulkBusy] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -140,6 +144,9 @@ export function ProductsManager({
   const [selectedMotifs, setSelectedMotifs] = useState<string[]>([]);
   const [embellishmentLevel, setEmbellishmentLevel] = useState<string>("Heavy");
   const [silhouette, setSilhouette] = useState("");
+  const [neckline, setNeckline] = useState("");
+  const [sleeveStyle, setSleeveStyle] = useState("");
+  const [borderStyle, setBorderStyle] = useState("");
   const [isNewArrival, setIsNewArrival] = useState(false);
   const [customizationAvailable, setCustomizationAvailable] = useState(true);
   const [modelUrl, setModelUrl] = useState("");
@@ -148,7 +155,15 @@ export function ProductsManager({
   const [seoTitle, setSeoTitle] = useState("");
   const [seoDescription, setSeoDescription] = useState("");
   const [variants, setVariants] = useState<VariantDraft[]>([
-    { name: "Standard Couture Fit", sku: "", color: "", size: "Custom Bespoke", priceOverrideRupees: "" },
+    {
+      name: "Standard Couture Fit",
+      sku: "",
+      color: "",
+      size: "Custom Bespoke",
+      imageUrl: "",
+      isActive: true,
+      priceOverrideRupees: "",
+    },
   ]);
   const [images, setImages] = useState<ImageDraft[]>([]);
   const [manualImageUrl, setManualImageUrl] = useState("");
@@ -213,6 +228,9 @@ export function ProductsManager({
     setSelectedMotifs([]);
     setEmbellishmentLevel("Heavy");
     setSilhouette("");
+    setNeckline("");
+    setSleeveStyle("");
+    setBorderStyle("");
     setIsNewArrival(false);
     setCustomizationAvailable(true);
     setModelUrl("");
@@ -221,7 +239,15 @@ export function ProductsManager({
     setSeoTitle("");
     setSeoDescription("");
     setVariants([
-      { name: "Standard Couture Fit", sku: "", color: "", size: "Custom Bespoke", priceOverrideRupees: "" },
+      {
+        name: "Standard Couture Fit",
+        sku: "",
+        color: "",
+        size: "Custom Bespoke",
+        imageUrl: "",
+        isActive: true,
+        priceOverrideRupees: "",
+      },
     ]);
     setImages([]);
     setModalOpen(true);
@@ -250,6 +276,9 @@ export function ProductsManager({
         motifs?: string[];
         embellishmentLevel?: string | null;
         silhouette?: string | null;
+        neckline?: string | null;
+        sleeveStyle?: string | null;
+        borderStyle?: string | null;
         customizationAvailable?: boolean;
         seoTitle?: string | null;
         seoDescription?: string | null;
@@ -258,6 +287,7 @@ export function ProductsManager({
         variants: Array<{
           name: string;
           sku: string | null;
+          isActive?: boolean;
           attributes: Record<string, string>;
           priceOverridePaise: number | null;
         }>;
@@ -293,6 +323,9 @@ export function ProductsManager({
     setSelectedMotifs(item.motifs ?? []);
     setEmbellishmentLevel(item.embellishmentLevel ?? "Heavy");
     setSilhouette(item.silhouette ?? "");
+    setNeckline(item.neckline ?? "");
+    setSleeveStyle(item.sleeveStyle ?? "");
+    setBorderStyle(item.borderStyle ?? "");
     setIsNewArrival(Boolean(item.isNewArrival));
     setCustomizationAvailable(item.customizationAvailable ?? true);
     setModelUrl(item.model3d?.modelUrl ?? "");
@@ -307,11 +340,23 @@ export function ProductsManager({
             sku: v.sku ?? "",
             color: v.attributes?.Color ?? "",
             size: v.attributes?.Size ?? "",
+            imageUrl: v.attributes?.imageUrl ?? "",
+            isActive: v.isActive ?? true,
             priceOverrideRupees: v.priceOverridePaise
               ? String(paiseToRupees(v.priceOverridePaise))
               : "",
           }))
-        : [{ name: "Standard", sku: "", color: "", size: "", priceOverrideRupees: "" }]
+        : [
+            {
+              name: "Standard",
+              sku: "",
+              color: "",
+              size: "",
+              imageUrl: "",
+              isActive: true,
+              priceOverrideRupees: "",
+            },
+          ]
     );
     setImages(item.images);
     setModalOpen(true);
@@ -444,6 +489,9 @@ export function ProductsManager({
         motifs: selectedMotifs,
         embellishmentLevel,
         silhouette: silhouette || null,
+        neckline: neckline || null,
+        sleeveStyle: sleeveStyle || null,
+        borderStyle: borderStyle || null,
         customizationAvailable,
         seoTitle: seoTitle || null,
         seoDescription: seoDescription || null,
@@ -453,11 +501,12 @@ export function ProductsManager({
           attributes: {
             ...(v.color ? { Color: v.color } : {}),
             ...(v.size ? { Size: v.size } : {}),
+            ...(v.imageUrl ? { imageUrl: v.imageUrl } : {}),
           },
           priceOverridePaise: v.priceOverrideRupees
             ? rupeesToPaise(Number(v.priceOverrideRupees))
             : null,
-          isActive: true,
+          isActive: v.isActive,
           displayOrder: idx,
         })),
         images: images.map((img, idx) => ({
@@ -507,6 +556,39 @@ export function ProductsManager({
     }
   };
 
+  const toggleFeatured = async (row: ProductRow) => {
+    const res = await fetch(`/api/products/${row.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ isFeatured: !row.isFeatured }),
+    });
+    if (res.ok) {
+      await refreshList();
+      showToast("ok", `Product ${!row.isFeatured ? "marked featured" : "removed from featured"}`);
+    }
+  };
+
+  const handleBulkPatch = async (patch: { isActive?: boolean; isFeatured?: boolean }) => {
+    if (selectedIds.length === 0) return;
+    setBulkBusy(true);
+    try {
+      await Promise.all(
+        selectedIds.map((id) =>
+          fetch(`/api/products/${id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(patch),
+          })
+        )
+      );
+      setSelectedIds([]);
+      await refreshList();
+      showToast("ok", `Updated ${selectedIds.length} product(s) & revalidated storefront`);
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
   const handleArchive = async (row: ProductRow) => {
     if (!window.confirm(`Archive "${row.name}"? Historical analytics will be preserved.`)) {
       return;
@@ -520,6 +602,34 @@ export function ProductsManager({
 
   const columns = useMemo(
     () => [
+      columnHelper.display({
+        id: "select",
+        header: () => (
+          <input
+            type="checkbox"
+            aria-label="Select all products on page"
+            checked={products.length > 0 && selectedIds.length === products.length}
+            onChange={(e) =>
+              setSelectedIds(e.target.checked ? products.map((p) => p.id) : [])
+            }
+          />
+        ),
+        cell: (info) => {
+          const id = info.row.original.id;
+          return (
+            <input
+              type="checkbox"
+              aria-label={`Select ${info.row.original.name}`}
+              checked={selectedIds.includes(id)}
+              onChange={(e) =>
+                setSelectedIds((prev) =>
+                  e.target.checked ? [...prev, id] : prev.filter((x) => x !== id)
+                )
+              }
+            />
+          );
+        },
+      }),
       columnHelper.accessor("name", {
         header: "Product",
         cell: (info) => {
@@ -577,6 +687,25 @@ export function ProductsManager({
           );
         },
       }),
+      columnHelper.accessor("isFeatured", {
+        header: "Featured",
+        cell: (info) => {
+          const row = info.row.original;
+          return (
+            <button
+              type="button"
+              onClick={() => toggleFeatured(row)}
+              className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                row.isFeatured
+                  ? "bg-amber-50 text-amber-800 border border-amber-200"
+                  : "bg-slate-100 text-slate-500 border border-slate-200"
+              }`}
+            >
+              {row.isFeatured ? "Featured" : "Standard"}
+            </button>
+          );
+        },
+      }),
       columnHelper.display({
         id: "actions",
         header: "Actions",
@@ -613,7 +742,7 @@ export function ProductsManager({
         },
       }),
     ],
-    [storefrontUrl]
+    [storefrontUrl, products, selectedIds]
   );
 
   const table = useReactTable({
@@ -693,6 +822,48 @@ export function ProductsManager({
           <option value="ARCHIVED">Archived</option>
         </select>
       </div>
+
+      {selectedIds.length > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-[#FAF8F5] border border-[#E5C89B] px-4 py-3 rounded-xl text-xs">
+          <span className="font-semibold text-slate-900">
+            {selectedIds.length} product(s) selected
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={bulkBusy}
+              onClick={() => void handleBulkPatch({ isActive: true })}
+              className="px-3 py-1.5 rounded bg-emerald-700 text-white font-medium disabled:opacity-50"
+            >
+              Activate Selected
+            </button>
+            <button
+              type="button"
+              disabled={bulkBusy}
+              onClick={() => void handleBulkPatch({ isActive: false })}
+              className="px-3 py-1.5 rounded bg-slate-700 text-white font-medium disabled:opacity-50"
+            >
+              Deactivate Selected
+            </button>
+            <button
+              type="button"
+              disabled={bulkBusy}
+              onClick={() => void handleBulkPatch({ isFeatured: true })}
+              className="px-3 py-1.5 rounded bg-[#A67C52] text-white font-medium disabled:opacity-50"
+            >
+              Mark Featured
+            </button>
+            <button
+              type="button"
+              disabled={bulkBusy}
+              onClick={() => void handleBulkPatch({ isFeatured: false })}
+              className="px-3 py-1.5 rounded border border-slate-300 bg-white text-slate-700"
+            >
+              Unfeature
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
         <table className="w-full text-sm text-left">
@@ -969,6 +1140,36 @@ export function ProductsManager({
                 </div>
               </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-medium mb-1">Neckline</label>
+                  <input
+                    value={neckline}
+                    onChange={(e) => setNeckline(e.target.value)}
+                    placeholder="Sweetheart / V-Neck"
+                    className="w-full px-2.5 py-2 text-xs border rounded-lg bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium mb-1">Sleeve Style</label>
+                  <input
+                    value={sleeveStyle}
+                    onChange={(e) => setSleeveStyle(e.target.value)}
+                    placeholder="Full Sheer Chiffon"
+                    className="w-full px-2.5 py-2 text-xs border rounded-lg bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium mb-1">Border Style</label>
+                  <input
+                    value={borderStyle}
+                    onChange={(e) => setBorderStyle(e.target.value)}
+                    placeholder="Scalloped Zardozi Hem"
+                    className="w-full px-2.5 py-2 text-xs border rounded-lg bg-white"
+                  />
+                </div>
+              </div>
+
               <div className="flex flex-wrap gap-4 text-xs">
                 <label className="flex items-center gap-1.5">
                   <input
@@ -1092,14 +1293,22 @@ export function ProductsManager({
             <div className="space-y-2 border-t pt-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase text-slate-600">
-                  Product Variants
+                  Product Variants (Options, Sizes, Prices &amp; Linked Photos)
                 </span>
                 <button
                   type="button"
                   onClick={() =>
                     setVariants((prev) => [
                       ...prev,
-                      { name: "", sku: "", color: "", size: "", priceOverrideRupees: "" },
+                      {
+                        name: "",
+                        sku: "",
+                        color: "",
+                        size: "",
+                        imageUrl: "",
+                        isActive: true,
+                        priceOverrideRupees: "",
+                      },
                     ])
                   }
                   className="text-xs text-[#A67C52] font-medium"
@@ -1108,59 +1317,109 @@ export function ProductsManager({
                 </button>
               </div>
               {variants.map((v, idx) => (
-                <div key={idx} className="grid grid-cols-5 gap-2 items-center">
-                  <input
-                    required
-                    placeholder="Variant Name"
-                    value={v.name}
-                    onChange={(e) =>
-                      setVariants((prev) =>
-                        prev.map((x, i) => (i === idx ? { ...x, name: e.target.value } : x))
-                      )
-                    }
-                    className="px-2 py-1.5 text-xs border rounded"
-                  />
-                  <input
-                    placeholder="SKU"
-                    value={v.sku}
-                    onChange={(e) =>
-                      setVariants((prev) =>
-                        prev.map((x, i) => (i === idx ? { ...x, sku: e.target.value } : x))
-                      )
-                    }
-                    className="px-2 py-1.5 text-xs border rounded"
-                  />
-                  <input
-                    placeholder="Color"
-                    value={v.color}
-                    onChange={(e) =>
-                      setVariants((prev) =>
-                        prev.map((x, i) => (i === idx ? { ...x, color: e.target.value } : x))
-                      )
-                    }
-                    className="px-2 py-1.5 text-xs border rounded"
-                  />
-                  <input
-                    placeholder="Price ₹ override"
-                    type="number"
-                    value={v.priceOverrideRupees}
-                    onChange={(e) =>
-                      setVariants((prev) =>
-                        prev.map((x, i) =>
-                          i === idx ? { ...x, priceOverrideRupees: e.target.value } : x
+                <div
+                  key={idx}
+                  className="p-2.5 bg-slate-50 border border-slate-200 rounded-lg space-y-2"
+                >
+                  <div className="grid grid-cols-2 sm:grid-cols-6 gap-2 items-center">
+                    <input
+                      required
+                      placeholder="Variant Name"
+                      value={v.name}
+                      onChange={(e) =>
+                        setVariants((prev) =>
+                          prev.map((x, i) => (i === idx ? { ...x, name: e.target.value } : x))
                         )
-                      )
-                    }
-                    className="px-2 py-1.5 text-xs border rounded"
-                  />
-                  <button
-                    type="button"
-                    disabled={variants.length <= 1}
-                    onClick={() => setVariants((prev) => prev.filter((_, i) => i !== idx))}
-                    className="text-xs text-red-600 disabled:opacity-30"
-                  >
-                    Remove
-                  </button>
+                      }
+                      className="px-2 py-1.5 text-xs border rounded bg-white sm:col-span-2"
+                    />
+                    <input
+                      placeholder="SKU"
+                      value={v.sku}
+                      onChange={(e) =>
+                        setVariants((prev) =>
+                          prev.map((x, i) => (i === idx ? { ...x, sku: e.target.value } : x))
+                        )
+                      }
+                      className="px-2 py-1.5 text-xs border rounded bg-white"
+                    />
+                    <input
+                      placeholder="Color"
+                      value={v.color}
+                      onChange={(e) =>
+                        setVariants((prev) =>
+                          prev.map((x, i) => (i === idx ? { ...x, color: e.target.value } : x))
+                        )
+                      }
+                      className="px-2 py-1.5 text-xs border rounded bg-white"
+                    />
+                    <input
+                      placeholder="Size (e.g. Custom / M)"
+                      value={v.size}
+                      onChange={(e) =>
+                        setVariants((prev) =>
+                          prev.map((x, i) => (i === idx ? { ...x, size: e.target.value } : x))
+                        )
+                      }
+                      className="px-2 py-1.5 text-xs border rounded bg-white"
+                    />
+                    <input
+                      placeholder="Price ₹ override"
+                      type="number"
+                      value={v.priceOverrideRupees}
+                      onChange={(e) =>
+                        setVariants((prev) =>
+                          prev.map((x, i) =>
+                            i === idx ? { ...x, priceOverrideRupees: e.target.value } : x
+                          )
+                        )
+                      }
+                      className="px-2 py-1.5 text-xs border rounded bg-white"
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-2 flex-1 min-w-[200px]">
+                      <span className="text-[11px] text-slate-500 shrink-0">Option Photo:</span>
+                      <select
+                        value={v.imageUrl}
+                        onChange={(e) =>
+                          setVariants((prev) =>
+                            prev.map((x, i) => (i === idx ? { ...x, imageUrl: e.target.value } : x))
+                          )
+                        }
+                        className="flex-1 px-2 py-1 text-xs border rounded bg-white"
+                      >
+                        <option value="">Default / Product Gallery</option>
+                        {images.map((img, iIdx) => (
+                          <option key={img.cloudinaryPublicId} value={img.secureUrl}>
+                            Photo #{iIdx + 1}: {img.altText || img.cloudinaryPublicId}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <label className="inline-flex items-center gap-1.5 text-[11px]">
+                      <input
+                        type="checkbox"
+                        checked={v.isActive}
+                        onChange={(e) =>
+                          setVariants((prev) =>
+                            prev.map((x, i) =>
+                              i === idx ? { ...x, isActive: e.target.checked } : x
+                            )
+                          )
+                        }
+                      />
+                      Active Option
+                    </label>
+                    <button
+                      type="button"
+                      disabled={variants.length <= 1}
+                      onClick={() => setVariants((prev) => prev.filter((_, i) => i !== idx))}
+                      className="text-xs text-red-600 disabled:opacity-30"
+                    >
+                      Remove
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -1168,7 +1427,7 @@ export function ProductsManager({
             {/* Images */}
             <div className="space-y-2 border-t pt-3">
               <span className="text-xs font-semibold uppercase text-slate-600 block">
-                Product Images (Cloudinary Signed Upload or URL)
+                Product Images (Cloudinary Signed Upload, Ordering &amp; Alt Text)
               </span>
               <div className="flex flex-wrap gap-2 items-center">
                 <label className="inline-flex items-center gap-2 px-3 py-1.5 border border-slate-300 rounded-lg text-xs cursor-pointer hover:bg-slate-50">
@@ -1198,26 +1457,81 @@ export function ProductsManager({
                 </div>
               </div>
               {images.length > 0 ? (
-                <div className="flex flex-wrap gap-3 pt-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
                   {images.map((img, idx) => (
-                    <div key={img.cloudinaryPublicId} className="relative w-20 h-24 border rounded overflow-hidden">
-                      <img src={buildCloudinaryUrl(img.secureUrl, 400)} alt={img.altText} className="w-full h-full object-cover" />
-                      {idx === 0 ? (
-                        <span className="absolute top-1 left-1 bg-[#2C1810] text-white text-[9px] px-1 rounded">
-                          Primary
-                        </span>
-                      ) : null}
-                      <button
-                        type="button"
-                        onClick={() => setImages((prev) => prev.filter((_, i) => i !== idx))}
-                        className="absolute top-1 right-1 bg-white/90 rounded p-0.5 text-red-700"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
+                    <div
+                      key={img.cloudinaryPublicId}
+                      className="border rounded-lg overflow-hidden bg-slate-50 flex flex-col"
+                    >
+                      <div className="relative aspect-[4/5] bg-slate-100">
+                        <img
+                          src={buildCloudinaryUrl(img.secureUrl, 400)}
+                          alt={img.altText}
+                          className="w-full h-full object-cover"
+                        />
+                        {idx === 0 ? (
+                          <span className="absolute top-1 left-1 bg-[#2C1810] text-white text-[9px] px-1.5 py-0.5 rounded">
+                            Primary
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setImages((prev) => {
+                                const picked = prev[idx];
+                                if (!picked) return prev;
+                                return [picked, ...prev.filter((_, i) => i !== idx)];
+                              })
+                            }
+                            className="absolute top-1 left-1 bg-white/90 text-[9px] px-1.5 py-0.5 rounded text-slate-800 hover:bg-white"
+                          >
+                            Set Primary
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setImages((prev) => prev.filter((_, i) => i !== idx))}
+                          aria-label="Remove product image"
+                          className="absolute top-1 right-1 bg-white/90 rounded p-0.5 text-red-700"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                      <input
+                        value={img.altText}
+                        onChange={(e) =>
+                          setImages((prev) =>
+                            prev.map((x, i) =>
+                              i === idx ? { ...x, altText: e.target.value } : x
+                            )
+                          )
+                        }
+                        placeholder="Image alt text..."
+                        className="px-2 py-1 text-[11px] border-t bg-white"
+                      />
                     </div>
                   ))}
                 </div>
               ) : null}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-t pt-3">
+              <div>
+                <label className="block text-xs font-medium mb-1">SEO Title (Optional)</label>
+                <input
+                  value={seoTitle}
+                  onChange={(e) => setSeoTitle(e.target.value)}
+                  className="w-full px-3 py-1.5 text-xs border rounded-lg"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium mb-1">SEO Description (Optional)</label>
+                <input
+                  value={seoDescription}
+                  onChange={(e) => setSeoDescription(e.target.value)}
+                  className="w-full px-3 py-1.5 text-xs border rounded-lg"
+                />
+              </div>
             </div>
 
             <div className="flex items-center gap-6 border-t pt-3 text-sm">

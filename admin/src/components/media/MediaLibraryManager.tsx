@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import { Upload, Trash2, Copy, Check } from "lucide-react";
+import { Upload, Trash2, Copy, Check, Pencil, X } from "lucide-react";
 import { buildCloudinaryUrl, isVideoMedia } from "@repo/utils";
+import { uploadFilesToCloudinary } from "../../lib/cloudinary-upload";
 
 interface MediaRow {
   id: string;
@@ -18,18 +19,29 @@ interface MediaRow {
 
 export function MediaLibraryManager({
   initialItems,
+  productOptions = [],
   cloudinaryConfigured,
 }: {
   initialItems: MediaRow[];
+  productOptions?: Array<{ id: string; name: string }>;
   cloudinaryConfigured: boolean;
 }) {
   const [items, setItems] = useState<MediaRow[]>(initialItems);
   const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [mediaType, setMediaType] = useState<"all" | "image" | "video">("all");
+  const [unassignedOnly, setUnassignedOnly] = useState(false);
+  const [editing, setEditing] = useState<MediaRow | null>(null);
+  const [editAlt, setEditAlt] = useState("");
+  const [editProductId, setEditProductId] = useState("");
 
-  const reload = async () => {
-    const res = await fetch("/api/media");
+  const reload = async (q = search, t = mediaType, un = unassignedOnly) => {
+    const params = new URLSearchParams({ pageSize: "100", mediaType: t });
+    if (q.trim()) params.set("search", q.trim());
+    if (un) params.set("unassigned", "true");
+    const res = await fetch(`/api/media?${params.toString()}`);
     if (res.ok) {
       const json = (await res.json()) as { items: MediaRow[] };
       setItems(json.items);
@@ -40,67 +52,12 @@ export function MediaLibraryManager({
     if (!files || files.length === 0) return;
     setUploading(true);
     setMessage("");
-
     try {
-      const sigRes = await fetch("/api/upload-signature", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ folder: "yashibridal/products" }),
-      });
-
-      if (!sigRes.ok) {
-        const err = (await sigRes.json()) as { error?: { message?: string } };
-        setMessage(err.error?.message || "Cloudinary upload not configured.");
-        return;
-      }
-
-      const sig = (await sigRes.json()) as {
-        cloudName: string;
-        apiKey: string;
-        timestamp: number;
-        folder: string;
-        signature: string;
-      };
-
-      for (const file of Array.from(files)) {
-        const fd = new FormData();
-        fd.append("file", file);
-        fd.append("api_key", sig.apiKey);
-        fd.append("timestamp", String(sig.timestamp));
-        fd.append("signature", sig.signature);
-        fd.append("folder", sig.folder);
-
-        const upRes = await fetch(
-          `https://api.cloudinary.com/v1_1/${sig.cloudName}/auto/upload`,
-          { method: "POST", body: fd }
-        );
-        if (!upRes.ok) continue;
-        const data = (await upRes.json()) as {
-          public_id: string;
-          secure_url: string;
-          width: number;
-          height: number;
-          format: string;
-          bytes: number;
-        };
-
-        await fetch("/api/media", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            cloudinaryPublicId: data.public_id,
-            secureUrl: data.secure_url,
-            width: data.width,
-            height: data.height,
-            format: data.format,
-            fileSizeBytes: data.bytes,
-            altText: file.name,
-          }),
-        });
-      }
-
+      await uploadFilesToCloudinary(files, { folder: "yashibridal/products" });
       await reload();
       setMessage("Uploaded asset(s) successfully.");
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Upload failed.");
     } finally {
       setUploading(false);
     }
@@ -112,11 +69,35 @@ export function MediaLibraryManager({
     if (res.ok) await reload();
   };
 
+  const openEdit = (item: MediaRow) => {
+    setEditing(item);
+    setEditAlt(item.altText);
+    setEditProductId(item.product?.id ?? "");
+  };
+
+  const handleSaveMeta = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editing) return;
+    const res = await fetch(`/api/media/${editing.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        altText: editAlt,
+        productId: editProductId || null,
+      }),
+    });
+    if (res.ok) {
+      setEditing(null);
+      setMessage("Media metadata updated.");
+      await reload();
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Media Library</h1>
+          <h1 className="text-2xl font-semibold text-slate-900">Media Library ({items.length})</h1>
           <p className="text-sm text-slate-500">
             Signed direct Cloudinary uploads using standardized responsive widths (400 / 800 / 1200).
           </p>
@@ -142,6 +123,44 @@ export function MediaLibraryManager({
           in environment variables. Existing seeded assets remain visible below.
         </div>
       ) : null}
+
+      <div className="flex flex-wrap items-center gap-3 bg-white p-4 rounded-xl border border-slate-200">
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            void reload(e.target.value, mediaType, unassignedOnly);
+          }}
+          placeholder="Search alt text or public ID..."
+          className="px-3 py-2 text-sm border rounded-lg w-64"
+        />
+        <select
+          value={mediaType}
+          onChange={(e) => {
+            const next = e.target.value as "all" | "image" | "video";
+            setMediaType(next);
+            void reload(search, next, unassignedOnly);
+          }}
+          aria-label="Filter media type"
+          className="px-3 py-2 text-sm border rounded-lg"
+        >
+          <option value="all">All Media</option>
+          <option value="image">Images Only</option>
+          <option value="video">Videos Only</option>
+        </select>
+        <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={unassignedOnly}
+            onChange={(e) => {
+              setUnassignedOnly(e.target.checked);
+              void reload(search, mediaType, e.target.checked);
+            }}
+          />
+          Unassigned Only
+        </label>
+      </div>
 
       {message ? (
         <div className="bg-slate-900 text-white text-xs px-4 py-2.5 rounded-lg">{message}</div>
@@ -171,12 +190,23 @@ export function MediaLibraryManager({
                 />
               )}
             </div>
-            <div className="p-3 space-y-2 text-xs">
-              <p className="font-medium text-slate-900 truncate">{item.altText || item.cloudinaryPublicId}</p>
-              <p className="text-slate-500">
-                {item.width}×{item.height} · {item.format.toUpperCase()}
-              </p>
-              <div className="flex items-center justify-between pt-1">
+            <div className="p-3 space-y-1.5 text-xs flex-1 flex flex-col justify-between">
+              <div>
+                <p className="font-medium text-slate-900 truncate">
+                  {item.altText || item.cloudinaryPublicId}
+                </p>
+                <p className="text-slate-500">
+                  {item.width}×{item.height} · {item.format.toUpperCase()}
+                </p>
+                {item.product ? (
+                  <p className="text-[11px] text-[#8E6640] truncate mt-0.5">
+                    Linked: {item.product.name}
+                  </p>
+                ) : (
+                  <p className="text-[11px] text-slate-400 mt-0.5">Unassigned</p>
+                )}
+              </div>
+              <div className="flex items-center justify-between pt-1.5 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => {
@@ -196,19 +226,85 @@ export function MediaLibraryManager({
                     </>
                   )}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(item.id)}
-                  aria-label="Delete image"
-                  className="text-red-600 hover:text-red-800"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openEdit(item)}
+                    aria-label="Edit media metadata"
+                    className="text-slate-600 hover:text-slate-900"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(item.id)}
+                    aria-label="Delete image"
+                    className="text-red-600 hover:text-red-800"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
             </div>
           </div>
         ))}
       </div>
+
+      {editing ? (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <form
+            onSubmit={handleSaveMeta}
+            className="bg-white rounded-xl max-w-md w-full p-6 space-y-4 shadow-xl"
+          >
+            <div className="flex items-center justify-between border-b pb-3">
+              <h2 className="text-base font-semibold">Edit Media Details</h2>
+              <button type="button" onClick={() => setEditing(null)}>
+                <X className="w-4 h-4 text-slate-500" />
+              </button>
+            </div>
+            <div>
+              <label className="block text-xs font-medium mb-1">Alt Text / Caption</label>
+              <input
+                value={editAlt}
+                onChange={(e) => setEditAlt(e.target.value)}
+                className="w-full px-3 py-2 text-sm border rounded-lg"
+              />
+            </div>
+            {productOptions.length > 0 ? (
+              <div>
+                <label className="block text-xs font-medium mb-1">Assigned Product</label>
+                <select
+                  value={editProductId}
+                  onChange={(e) => setEditProductId(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border rounded-lg"
+                >
+                  <option value="">Unassigned</option>
+                  {productOptions.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditing(null)}
+                className="px-4 py-2 text-xs border rounded-lg"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 text-xs bg-[#2C1810] text-white rounded-lg"
+              >
+                Save Metadata
+              </button>
+            </div>
+          </form>
+        </div>
+      ) : null}
     </div>
   );
 }
