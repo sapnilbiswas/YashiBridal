@@ -178,16 +178,34 @@ describe("@repo/validators: Campaigns, WhatsApp Templates, Analytics, and Settin
       primaryColor: "#2C1810",
       accentColor: "#A67C52",
       whatsappEnquiryNumber: "+919876543210",
+      heroImageUrl: "/images/hero-bridal-atelier.svg",
+      promotionalBanner: {
+        enabled: true,
+        title: "Bridal Trousseau Week",
+        ctaHref: "/collections/royal-zardozi-2026",
+        imageUrl: "https://res.cloudinary.com/kjhesefs/image/upload/v1/sample.jpg",
+      },
     });
     expect(settings.primaryColor).toBe("#2C1810");
+    expect(settings.heroImageUrl).toBe("/images/hero-bridal-atelier.svg");
 
-    expect(
-      homepageSectionInputSchema.parse({
-        id: "sec_1",
-        isVisible: true,
-        displayOrder: 2,
-      }).isVisible
-    ).toBe(true);
+    const section = homepageSectionInputSchema.parse({
+      id: "sec_1",
+      isVisible: true,
+      displayOrder: 2,
+      config: {
+        customOrdered: true,
+        eyebrow: "Atelier Signatures",
+        itemLimit: 6,
+        showCuratedCarousel: true,
+      },
+    });
+    expect(section.isVisible).toBe(true);
+    expect(section.config?.itemLimit).toBe(6);
+
+    expect(() =>
+      updateStoreSettingsSchema.parse({ logoUrl: "javascript:alert(1)" })
+    ).toThrow();
 
     expect(
       analyticsEventSchema.parse({

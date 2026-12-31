@@ -161,6 +161,7 @@ export async function updateHomepageSections(
           displayOrder: s.displayOrder,
           ...(s.title !== undefined && s.title !== null ? { title: s.title } : {}),
           ...(s.subtitle !== undefined && s.subtitle !== null ? { subtitle: s.subtitle } : {}),
+          ...(s.config !== undefined ? { config: s.config as Prisma.InputJsonValue } : {}),
         },
       })
     )

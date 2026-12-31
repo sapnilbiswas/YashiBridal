@@ -148,7 +148,7 @@ export function SiteFooter({
               <span>{businessHours}</span>
             </p>
           ) : null}
-          <div className="flex items-center gap-4 pt-2 text-xs text-[#A8A29E]">
+          <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-[#A8A29E]">
             {socialLinks.instagram ? (
               <a
                 href={socialLinks.instagram}
@@ -167,6 +167,26 @@ export function SiteFooter({
                 className="hover:text-white underline underline-offset-4"
               >
                 Pinterest
+              </a>
+            ) : null}
+            {socialLinks.facebook ? (
+              <a
+                href={socialLinks.facebook}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-white underline underline-offset-4"
+              >
+                Facebook
+              </a>
+            ) : null}
+            {socialLinks.youtube ? (
+              <a
+                href={socialLinks.youtube}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-white underline underline-offset-4"
+              >
+                YouTube
               </a>
             ) : null}
           </div>
