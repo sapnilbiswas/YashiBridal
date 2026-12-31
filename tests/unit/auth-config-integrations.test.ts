@@ -85,6 +85,17 @@ describe("@repo/integrations/whatsapp: status, signatures, error classification 
     expect(st.wabaIdMasked).toBe("987***210");
   });
 
+  it("reports missing live credentials gracefully in getWhatsAppConnectionStatus without throwing", () => {
+    (process.env as Record<string, string | undefined>).NODE_ENV = "production";
+    process.env.WHATSAPP_SEND_MODE = "live";
+    delete process.env.WHATSAPP_ACCESS_TOKEN;
+    delete process.env.WHATSAPP_PHONE_NUMBER_ID;
+
+    const st = getWhatsAppConnectionStatus();
+    expect(st.configured).toBe(false);
+    expect(st.warning).toMatch(/WHATSAPP_ACCESS_TOKEN/);
+  });
+
   it("validates HMAC-SHA256 webhook signatures strictly", () => {
     const secret = "unit_secret_key";
     const body = JSON.stringify({ object: "whatsapp_business_account" });
