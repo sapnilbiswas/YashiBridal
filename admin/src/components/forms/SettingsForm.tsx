@@ -121,11 +121,13 @@ export function SettingsForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-8">
+    <form onSubmit={handleSubmit} className="space-y-8 [&_h2]:dark:text-slate-100 [&_input]:dark:bg-[#0F1218] [&_input]:dark:border-slate-700 [&_input]:dark:text-slate-100 [&_textarea]:dark:bg-[#0F1218] [&_textarea]:dark:border-slate-700 [&_textarea]:dark:text-slate-100 [&>div.grid>div]:dark:bg-[#13161D] [&>div.grid>div]:dark:border-[#232936]">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Store &amp; Platform Settings</h1>
-          <p className="text-sm text-slate-500">
+          <h1 className="text-xl sm:text-2xl font-semibold text-slate-900 dark:text-white">
+            Store &amp; Platform Settings
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
             Configure WhatsApp enquiry routing, social channels, privacy policy, and campaign safety
             budgets.
           </p>
@@ -135,7 +137,7 @@ export function SettingsForm({
             type="button"
             onClick={handleForceRevalidate}
             disabled={revalidating}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-700 text-xs font-medium hover:bg-slate-50 disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#13161D] text-slate-700 dark:text-slate-200 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${revalidating ? "animate-spin" : ""}`} />
             {revalidating ? "Syncing..." : "Purge Storefront Cache"}
@@ -143,7 +145,7 @@ export function SettingsForm({
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#2C1810] text-white text-sm font-medium disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#2C1810] dark:bg-[#C8A074] text-white dark:text-[#0B0D11] text-sm font-medium disabled:opacity-50"
           >
             <Check className="w-4 h-4" />
             {saving ? "Saving..." : "Save Settings"}

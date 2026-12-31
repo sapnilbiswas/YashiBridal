@@ -44,12 +44,14 @@ export function SearchManager({
   initialOverview,
   initialColors,
   initialSynonyms,
+  defaultTab = "health",
 }: {
   initialOverview: AdminSearchOverview;
   initialColors: ColorRow[];
   initialSynonyms: SynonymRow[];
+  defaultTab?: "health" | "colors" | "synonyms" | "tester";
 }) {
-  const [tab, setTab] = useState<"health" | "colors" | "synonyms" | "tester">("health");
+  const [tab, setTab] = useState<"health" | "colors" | "synonyms" | "tester">(defaultTab);
   const [overview, setOverview] = useState<AdminSearchOverview>(initialOverview);
   const [colors, setColors] = useState<ColorRow[]>(initialColors);
   const [synonyms, setSynonyms] = useState<SynonymRow[]>(initialSynonyms);
@@ -246,7 +248,7 @@ export function SearchManager({
   const { engineState, analytics, recentJobs } = overview;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 [&_.bg-white]:dark:bg-[#13161D] [&_.border-slate-200]:dark:border-[#232936] [&_.text-slate-900]:dark:text-white [&_.text-slate-800]:dark:text-slate-200 [&_.text-slate-700]:dark:text-slate-300 [&_input]:dark:bg-[#0F1218] [&_input]:dark:border-slate-700 [&_input]:dark:text-slate-100 [&_select]:dark:bg-[#0F1218] [&_select]:dark:border-slate-700 [&_select]:dark:text-slate-100">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-slate-900">

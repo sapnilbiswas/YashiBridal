@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Download, Pause, Play, XCircle } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, Download, Pause, Play, XCircle } from "lucide-react";
 import {
   ResponsiveContainer,
   BarChart,
@@ -12,6 +13,8 @@ import {
   CartesianGrid,
 } from "recharts";
 import { formatINR } from "@repo/utils";
+import { useAdminTheme } from "../providers/ThemeProvider";
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle, Input, PageHeader, Select } from "../ui";
 
 interface CampaignAnalyticsPayload {
   campaign: {
@@ -59,6 +62,9 @@ export function CampaignDetailClient({
   initialRecipients: RecipientRow[];
   initialTotalRecipients: number;
 }) {
+  const { theme } = useAdminTheme();
+  const isDark = theme === "dark";
+
   const [data, setData] = useState(initialAnalytics);
   const [recipients, setRecipients] = useState(initialRecipients);
   const [totalRecipients, setTotalRecipients] = useState(initialTotalRecipients);
@@ -83,7 +89,6 @@ export function CampaignDetailClient({
     }
   };
 
-  // Adaptive polling for active campaigns, paused automatically when browser tab is hidden
   useEffect(() => {
     if (data.campaign.status !== "RUNNING" && data.campaign.status !== "QUEUED") {
       return;
@@ -118,127 +123,181 @@ export function CampaignDetailClient({
     { stage: "Skipped", count: data.counts.SKIPPED ?? 0 },
   ];
 
+  const processed =
+    data.metrics.submittedTotal + data.metrics.failedTotal + (data.counts.SKIPPED ?? 0);
+  const progressPct =
+    data.metrics.eligibleCount > 0
+      ? Math.min(100, Math.round((processed / data.metrics.eligibleCount) * 100))
+      : 0;
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-semibold text-slate-900">{data.campaign.name}</h1>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-200 text-slate-800">
+    <div className="space-y-5">
+      <div className="flex items-center gap-2 text-xs text-slate-500">
+        <Link href="/campaigns" className="inline-flex items-center gap-1 hover:text-slate-900 dark:hover:text-white">
+          <ArrowLeft className="w-3.5 h-3.5" /> All Campaigns
+        </Link>
+      </div>
+
+      <PageHeader
+        eyebrow={`Template: ${data.campaign.template.name} · Est. ${formatINR(
+          data.campaign.estimatedCostPaise
+        )}`}
+        title={data.campaign.name}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge
+              variant={
+                data.campaign.status === "FAILED"
+                  ? "danger"
+                  : data.campaign.status === "COMPLETED"
+                  ? "success"
+                  : "gold"
+              }
+            >
               {data.campaign.status}
+            </Badge>
+            {data.campaign.status === "RUNNING" ? (
+              <Button type="button" variant="outline" size="sm" onClick={() => void handleAction("pause")}>
+                <Pause className="w-3.5 h-3.5" /> Pause
+              </Button>
+            ) : null}
+            {data.campaign.status === "PAUSED" ? (
+              <Button type="button" size="sm" onClick={() => void handleAction("resume")}>
+                <Play className="w-3.5 h-3.5" /> Resume
+              </Button>
+            ) : null}
+            {["RUNNING", "PAUSED", "SCHEDULED", "QUEUED"].includes(data.campaign.status) ? (
+              <Button
+                type="button"
+                variant="danger"
+                size="sm"
+                onClick={() => void handleAction("cancel")}
+              >
+                <XCircle className="w-3.5 h-3.5" /> Cancel Unsent
+              </Button>
+            ) : null}
+            <a
+              href={`/api/campaigns/${data.campaign.id}/export`}
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#13161D] text-xs font-medium hover:bg-slate-50"
+            >
+              <Download className="w-3.5 h-3.5" /> Export CSV
+            </a>
+          </div>
+        }
+      />
+
+      {/* Progress Bar */}
+      <Card>
+        <CardContent className="p-4 space-y-2">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-medium">Campaign Queue Progress</span>
+            <span className="font-mono text-slate-500">
+              {processed.toLocaleString("en-IN")} / {data.metrics.eligibleCount.toLocaleString("en-IN")}{" "}
+              ({progressPct}%)
             </span>
           </div>
-          <p className="text-xs text-slate-500 mt-1">
-            Template: {data.campaign.template.name} ({data.campaign.template.category}) · Est.
-            Cost: {formatINR(data.campaign.estimatedCostPaise)}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          {data.campaign.status === "RUNNING" ? (
-            <button
-              type="button"
-              onClick={() => handleAction("pause")}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs border border-amber-300 bg-amber-50 text-amber-900 rounded-lg"
-            >
-              <Pause className="w-3.5 h-3.5" /> Pause
-            </button>
-          ) : null}
-          {data.campaign.status === "PAUSED" ? (
-            <button
-              type="button"
-              onClick={() => handleAction("resume")}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs bg-[#2C1810] text-white rounded-lg"
-            >
-              <Play className="w-3.5 h-3.5" /> Resume
-            </button>
-          ) : null}
-          {["RUNNING", "PAUSED", "SCHEDULED", "QUEUED"].includes(data.campaign.status) ? (
-            <button
-              type="button"
-              onClick={() => handleAction("cancel")}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs border border-red-300 bg-red-50 text-red-800 rounded-lg"
-            >
-              <XCircle className="w-3.5 h-3.5" /> Cancel Unsent
-            </button>
-          ) : null}
-          <a
-            href={`/api/campaigns/${data.campaign.id}/export`}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs border border-slate-300 bg-white rounded-lg"
-          >
-            <Download className="w-3.5 h-3.5" /> Export Report CSV
-          </a>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <p className="text-xs text-slate-500">Eligible</p>
-          <p className="text-xl font-semibold mt-1">{data.metrics.eligibleCount.toLocaleString("en-IN")}</p>
-        </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <p className="text-xs text-slate-500">Submission Rate</p>
-          <p className="text-xl font-semibold mt-1">{data.metrics.submissionRate.toFixed(1)}%</p>
-        </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <p className="text-xs text-slate-500">Delivery Rate (of Submitted)</p>
-          <p className="text-xl font-semibold mt-1">{data.metrics.deliveryRate.toFixed(1)}%</p>
-        </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <p className="text-xs text-slate-500">Read Rate (of Delivered)*</p>
-          <p className="text-xl font-semibold mt-1">{data.metrics.readRate.toFixed(1)}%</p>
-        </div>
-        <div className="bg-white border border-slate-200 rounded-xl p-4">
-          <p className="text-xs text-slate-500">Failed</p>
-          <p className="text-xl font-semibold text-red-700 mt-1">{data.metrics.failedTotal}</p>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-8 bg-white border border-slate-200 rounded-xl p-5 space-y-3">
-          <h2 className="text-sm font-semibold">Recipient Status Funnel</h2>
-          <div className="h-60 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                <XAxis dataKey="stage" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} />
-                <Tooltip />
-                <Bar dataKey="count" fill="#2C1810" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+          <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+            <div
+              className="h-full bg-[#A67C52] transition-all duration-300"
+              style={{ width: `${progressPct}%` }}
+            />
           </div>
-          <p className="text-[11px] text-slate-500">
-            *Read tracking depends on recipient WhatsApp privacy settings and Meta webhook delivery.
-          </p>
-        </div>
+        </CardContent>
+      </Card>
 
-        <div className="lg:col-span-4 bg-white border border-slate-200 rounded-xl p-5 space-y-3">
-          <h2 className="text-sm font-semibold">Failure Breakdown</h2>
-          {data.failureReasons.length === 0 ? (
-            <p className="text-xs text-slate-500">No failures recorded.</p>
-          ) : (
-            <ul className="divide-y divide-slate-100 text-xs">
-              {data.failureReasons.map((f) => (
-                <li key={`${f.code}-${f.reason}`} className="py-2 flex justify-between gap-2">
-                  <span className="text-slate-700">
-                    <strong>{f.code}:</strong> {f.reason}
-                  </span>
-                  <span className="font-semibold text-red-700">{f.count}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
+        <Card>
+          <CardContent className="p-4">
+            <p className="text-xs text-slate-500">Eligible</p>
+            <p className="text-xl font-semibold mt-1">{data.metrics.eligibleCount.toLocaleString("en-IN")}</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <p className="text-xs text-slate-500">Submitted</p>
+            <p className="text-xl font-semibold mt-1">{data.metrics.submissionRate.toFixed(1)}%</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <p className="text-xs text-slate-500">Delivered (of Submitted)</p>
+            <p className="text-xl font-semibold mt-1">{data.metrics.deliveryRate.toFixed(1)}%</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <p className="text-xs text-slate-500">Read (of Delivered)*</p>
+            <p className="text-xl font-semibold mt-1">{data.metrics.readRate.toFixed(1)}%</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="p-4">
+            <p className="text-xs text-slate-500">Failed</p>
+            <p className="text-xl font-semibold text-red-600 dark:text-red-400 mt-1">
+              {data.metrics.failedTotal}
+            </p>
+          </CardContent>
+        </Card>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-sm font-semibold">
-            Recipients ({totalRecipients.toLocaleString("en-IN")})
-          </h2>
-          <div className="flex gap-2">
-            <input
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <Card className="lg:col-span-8">
+          <CardHeader>
+            <CardTitle>Recipient Status Funnel</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="h-60 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={chartData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={isDark ? "#232936" : "#E2E8F0"} />
+                  <XAxis dataKey="stage" tick={{ fontSize: 11, fill: isDark ? "#94A3B8" : "#64748B" }} />
+                  <YAxis tick={{ fontSize: 11, fill: isDark ? "#94A3B8" : "#64748B" }} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: isDark ? "#13161D" : "#FFFFFF",
+                      borderColor: isDark ? "#232936" : "#E2E8F0",
+                      borderRadius: "8px",
+                      fontSize: "12px",
+                    }}
+                  />
+                  <Bar dataKey="count" fill={isDark ? "#C8A074" : "#2C1810"} radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+            <p className="text-[11px] text-slate-500">
+              *Read tracking depends on recipient WhatsApp privacy settings and Meta webhook delivery.
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="lg:col-span-4">
+          <CardHeader>
+            <CardTitle>Failure Breakdown</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {data.failureReasons.length === 0 ? (
+              <p className="text-xs text-slate-500">No failures recorded.</p>
+            ) : (
+              <ul className="divide-y divide-slate-100 dark:divide-[#232936] text-xs">
+                {data.failureReasons.map((f) => (
+                  <li key={`${f.code}-${f.reason}`} className="py-2 flex justify-between gap-2">
+                    <span>
+                      <strong>{f.code}:</strong> {f.reason}
+                    </span>
+                    <Badge variant="danger">{f.count}</Badge>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Recipients ({totalRecipients.toLocaleString("en-IN")})</CardTitle>
+          <div className="flex flex-wrap gap-2">
+            <Input
               type="search"
               value={search}
               onChange={(e) => {
@@ -246,15 +305,15 @@ export function CampaignDetailClient({
                 void refresh(1, statusFilter, e.target.value);
               }}
               placeholder="Search name or phone..."
-              className="px-3 py-1.5 text-xs border rounded-lg"
+              className="w-48 h-8 text-xs"
             />
-            <select
+            <Select
               value={statusFilter}
               onChange={(e) => {
                 setStatusFilter(e.target.value);
                 void refresh(1, e.target.value, search);
               }}
-              className="px-3 py-1.5 text-xs border rounded-lg"
+              className="w-40 h-8 text-xs"
             >
               <option value="">All Statuses</option>
               <option value="QUEUED">QUEUED</option>
@@ -265,67 +324,74 @@ export function CampaignDetailClient({
               <option value="FAILED">FAILED</option>
               <option value="SKIPPED">SKIPPED</option>
               <option value="CANCELLED">CANCELLED</option>
-            </select>
+            </Select>
           </div>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs text-left">
-            <thead className="bg-slate-50 border-b uppercase text-slate-500">
-              <tr>
-                <th className="px-3 py-2">Recipient</th>
-                <th className="px-3 py-2">Phone</th>
-                <th className="px-3 py-2">Status</th>
-                <th className="px-3 py-2">Attempts</th>
-                <th className="px-3 py-2">Notes</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {recipients.map((r) => (
-                <tr key={r.id}>
-                  <td className="px-3 py-2 font-medium">{r.recipientName}</td>
-                  <td className="px-3 py-2 font-mono">{r.recipientPhone}</td>
-                  <td className="px-3 py-2 font-semibold">{r.status}</td>
-                  <td className="px-3 py-2">{r.attemptCount}</td>
-                  <td className="px-3 py-2 text-slate-500">
-                    {r.failureReason || r.providerMessageId || "—"}
-                  </td>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-left">
+              <thead className="bg-slate-50 dark:bg-[#0F1218] border-b border-slate-200 dark:border-[#232936] uppercase text-slate-500">
+                <tr>
+                  <th className="px-3 py-2">Recipient</th>
+                  <th className="px-3 py-2">Phone</th>
+                  <th className="px-3 py-2">Status</th>
+                  <th className="px-3 py-2">Attempts</th>
+                  <th className="px-3 py-2">Notes</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="flex justify-between items-center text-xs text-slate-500">
-          <span>Page {page}</span>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={page <= 1}
-              onClick={() => {
-                const next = page - 1;
-                setPage(next);
-                void refresh(next);
-              }}
-              className="px-3 py-1 border rounded disabled:opacity-40"
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              disabled={page * 25 >= totalRecipients}
-              onClick={() => {
-                const next = page + 1;
-                setPage(next);
-                void refresh(next);
-              }}
-              className="px-3 py-1 border rounded disabled:opacity-40"
-            >
-              Next
-            </button>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-[#232936]">
+                {recipients.map((r) => (
+                  <tr key={r.id}>
+                    <td className="px-3 py-2 font-medium">{r.recipientName}</td>
+                    <td className="px-3 py-2 font-mono">{r.recipientPhone}</td>
+                    <td className="px-3 py-2">
+                      <Badge variant={r.status === "FAILED" ? "danger" : r.status === "READ" || r.status === "DELIVERED" ? "success" : "neutral"}>
+                        {r.status}
+                      </Badge>
+                    </td>
+                    <td className="px-3 py-2">{r.attemptCount}</td>
+                    <td className="px-3 py-2 text-slate-500 truncate max-w-xs">
+                      {r.failureReason || r.providerMessageId || "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        </div>
-      </div>
+
+          <div className="flex justify-between items-center text-xs text-slate-500">
+            <span>Page {page}</span>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={page <= 1}
+                onClick={() => {
+                  const next = page - 1;
+                  setPage(next);
+                  void refresh(next);
+                }}
+              >
+                Previous
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={page * 25 >= totalRecipients}
+                onClick={() => {
+                  const next = page + 1;
+                  setPage(next);
+                  void refresh(next);
+                }}
+              >
+                Next
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

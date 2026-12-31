@@ -8,6 +8,8 @@ export async function GET(req: NextRequest) {
     const data = await listAdminProducts({
       search: sp.get("search") ?? undefined,
       categoryId: sp.get("categoryId") ?? undefined,
+      collectionId: sp.get("collectionId") ?? undefined,
+      sort: (sp.get("sort") as "updated_desc" | "price_asc" | "price_desc" | "name_asc") ?? undefined,
       status: (sp.get("status") as "ALL" | "ACTIVE" | "INACTIVE" | "ARCHIVED") ?? "ALL",
       page: Number(sp.get("page") ?? 1),
       pageSize: Number(sp.get("pageSize") ?? 20),

@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { RefreshCw, Plus, CheckCircle2, Clock, AlertCircle } from "lucide-react";
+import { Badge, Button, Card, CardContent, Input, PageHeader, Select, Textarea } from "../ui";
 
 interface TemplateRow {
   id: string;
@@ -23,6 +24,7 @@ export function TemplatesManager({ initialTemplates }: { initialTemplates: Templ
   const [selectedId, setSelectedId] = useState<string>(initialTemplates[0]?.id ?? "");
   const [notice, setNotice] = useState("");
   const [showCreate, setShowCreate] = useState(false);
+  const [search, setSearch] = useState("");
 
   const [name, setName] = useState("");
   const [language, setLanguage] = useState("en");
@@ -33,7 +35,10 @@ export function TemplatesManager({ initialTemplates }: { initialTemplates: Templ
   );
   const [footerText, setFooterText] = useState("Reply STOP to unsubscribe.");
 
-  const selected = templates.find((t) => t.id === selectedId) ?? templates[0];
+  const filtered = templates.filter(
+    (t) => !search.trim() || t.name.toLowerCase().includes(search.toLowerCase())
+  );
+  const selected = templates.find((t) => t.id === selectedId) ?? filtered[0] ?? templates[0];
 
   const handleSync = async () => {
     setSyncing(true);
@@ -90,114 +95,125 @@ export function TemplatesManager({ initialTemplates }: { initialTemplates: Templ
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-900">WhatsApp Message Templates</h1>
-          <p className="text-sm text-slate-500">
-            Synchronize Meta-approved templates and preview variable layouts before campaign launch.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => setShowCreate((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium border border-slate-300 rounded-lg bg-white"
-          >
-            <Plus className="w-3.5 h-3.5" /> New Draft
-          </button>
-          <button
-            type="button"
-            onClick={handleSync}
-            disabled={syncing}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-[#2C1810] text-white disabled:opacity-50"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${syncing ? "animate-spin" : ""}`} />
-            {syncing ? "Syncing..." : "Sync from Meta"}
-          </button>
-        </div>
-      </div>
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow="Marketing"
+        title={`WhatsApp Message Templates (${templates.length})`}
+        description="Synchronize Meta-approved templates and preview variable layouts before campaign launch."
+        actions={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setShowCreate((v) => !v)}
+            >
+              <Plus className="w-3.5 h-3.5" /> New Draft
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              loading={syncing}
+              onClick={() => void handleSync()}
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${syncing ? "animate-spin" : ""}`} />
+              {syncing ? "Syncing..." : "Sync from Meta"}
+            </Button>
+          </>
+        }
+      />
 
       {notice ? (
-        <div className="p-3 bg-slate-900 text-white text-xs rounded-lg">{notice}</div>
+        <div className="p-3 bg-slate-900 dark:bg-slate-800 text-white text-xs rounded-xl">
+          {notice}
+        </div>
       ) : null}
 
       {showCreate ? (
-        <form onSubmit={handleCreate} className="bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-          <h2 className="text-sm font-semibold">Create Template Draft</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <input
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="template_name_snake_case"
-              className="px-3 py-2 text-sm border rounded-lg"
-            />
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value as typeof category)}
-              className="px-3 py-2 text-sm border rounded-lg"
-            >
-              <option value="MARKETING">MARKETING</option>
-              <option value="UTILITY">UTILITY</option>
-            </select>
-            <input
-              value={language}
-              onChange={(e) => setLanguage(e.target.value)}
-              placeholder="en"
-              className="px-3 py-2 text-sm border rounded-lg"
-            />
-          </div>
-          <input
-            value={headerText}
-            onChange={(e) => setHeaderText(e.target.value)}
-            placeholder="Optional Header Text"
-            className="w-full px-3 py-2 text-sm border rounded-lg"
-          />
-          <textarea
-            required
-            rows={3}
-            value={bodyText}
-            onChange={(e) => setBodyText(e.target.value)}
-            className="w-full px-3 py-2 text-sm border rounded-lg"
-          />
-          <input
-            value={footerText}
-            onChange={(e) => setFooterText(e.target.value)}
-            placeholder="Footer text (e.g. Reply STOP to opt out)"
-            className="w-full px-3 py-2 text-sm border rounded-lg"
-          />
-          <button type="submit" className="px-4 py-2 text-xs bg-[#2C1810] text-white rounded-lg">
-            Save Draft
-          </button>
-        </form>
+        <Card>
+          <CardContent className="p-5">
+            <form onSubmit={handleCreate} className="space-y-4">
+              <h2 className="text-sm font-semibold">Create Template Draft</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <Input
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="template_name_snake_case"
+                />
+                <Select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value as typeof category)}
+                >
+                  <option value="MARKETING">MARKETING</option>
+                  <option value="UTILITY">UTILITY</option>
+                </Select>
+                <Input
+                  value={language}
+                  onChange={(e) => setLanguage(e.target.value)}
+                  placeholder="en"
+                />
+              </div>
+              <Input
+                value={headerText}
+                onChange={(e) => setHeaderText(e.target.value)}
+                placeholder="Optional Header Text"
+              />
+              <Textarea
+                required
+                rows={3}
+                value={bodyText}
+                onChange={(e) => setBodyText(e.target.value)}
+              />
+              <Input
+                value={footerText}
+                onChange={(e) => setFooterText(e.target.value)}
+                placeholder="Footer text (e.g. Reply STOP to opt out)"
+              />
+              <Button type="submit" size="sm">
+                Save Draft
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
       ) : null}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl divide-y divide-slate-100">
-          {templates.map((t) => (
+      <div className="max-w-sm">
+        <Input
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Filter templates..."
+        />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <Card className="lg:col-span-7 divide-y divide-slate-100 dark:divide-[#232936] overflow-hidden">
+          {filtered.map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => setSelectedId(t.id)}
-              className={`w-full text-left p-4 flex items-center justify-between gap-3 hover:bg-slate-50 ${
-                selected?.id === t.id ? "bg-amber-50/50" : ""
+              className={`w-full text-left p-4 flex items-center justify-between gap-3 transition-colors ${
+                selected?.id === t.id
+                  ? "bg-[#F5EFE6] dark:bg-[#C8A074]/15"
+                  : "hover:bg-slate-50 dark:hover:bg-slate-800/40"
               }`}
             >
-              <div>
-                <p className="font-mono text-sm font-semibold text-slate-900">{t.name}</p>
+              <div className="min-w-0">
+                <p className="font-mono text-xs sm:text-sm font-semibold truncate">{t.name}</p>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  {t.category} · {t.language} · Variables: {t.variables.length}
+                  {t.category} · {t.language} · {t.variables.length} variable(s)
                 </p>
               </div>
-              <span
-                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${
+              <Badge
+                variant={
                   t.approvalStatus === "APPROVED"
-                    ? "bg-emerald-50 text-emerald-700"
+                    ? "success"
                     : t.approvalStatus === "PENDING"
-                      ? "bg-amber-50 text-amber-800"
-                      : "bg-red-50 text-red-700"
-                }`}
+                    ? "warning"
+                    : "danger"
+                }
               >
                 {t.approvalStatus === "APPROVED" ? (
                   <CheckCircle2 className="w-3 h-3" />
@@ -207,28 +223,27 @@ export function TemplatesManager({ initialTemplates }: { initialTemplates: Templ
                   <AlertCircle className="w-3 h-3" />
                 )}
                 {t.approvalStatus}
-              </span>
+              </Badge>
             </button>
           ))}
-        </div>
+        </Card>
 
-        {/* WhatsApp Style Preview */}
         <div className="lg:col-span-5">
           {selected ? (
-            <div className="bg-[#ECE5DD] border border-slate-200 rounded-xl p-5 space-y-3">
-              <p className="text-xs uppercase tracking-wider font-semibold text-slate-600">
+            <div className="bg-[#ECE5DD] dark:bg-[#0B141A] border border-slate-200 dark:border-[#232936] rounded-xl p-5 space-y-3">
+              <p className="text-xs uppercase tracking-wider font-semibold text-slate-600 dark:text-slate-400">
                 WhatsApp Message Preview
               </p>
-              <div className="bg-white rounded-lg p-4 shadow-sm space-y-2 max-w-sm">
+              <div className="bg-white dark:bg-[#202C33] rounded-lg p-4 shadow-sm space-y-2 max-w-sm text-slate-900 dark:text-slate-100">
                 {selected.headerType === "IMAGE" ? (
-                  <div className="h-32 bg-[#F3EFE9] rounded flex items-center justify-center text-xs text-slate-500">
+                  <div className="h-32 bg-[#F3EFE9] dark:bg-[#111B21] rounded flex items-center justify-center text-xs text-slate-500">
                     [Dynamic Header Image]
                   </div>
                 ) : null}
                 {selected.headerText ? (
-                  <p className="text-sm font-semibold text-slate-900">{selected.headerText}</p>
+                  <p className="text-sm font-semibold">{selected.headerText}</p>
                 ) : null}
-                <p className="text-sm text-slate-800 whitespace-pre-line">{selected.bodyText}</p>
+                <p className="text-sm whitespace-pre-line leading-relaxed">{selected.bodyText}</p>
                 {selected.footerText ? (
                   <p className="text-[11px] text-slate-400 pt-1">{selected.footerText}</p>
                 ) : null}

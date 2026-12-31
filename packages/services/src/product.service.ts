@@ -94,6 +94,8 @@ export async function listPublicFilterFacets() {
 export async function listAdminProducts(params: {
   search?: string;
   categoryId?: string;
+  collectionId?: string;
+  sort?: "updated_desc" | "price_asc" | "price_desc" | "name_asc";
   status?: "ALL" | "ACTIVE" | "INACTIVE" | "ARCHIVED";
   page?: number;
   pageSize?: number;
@@ -109,6 +111,9 @@ export async function listAdminProducts(params: {
     ];
   }
   if (params.categoryId) where.categoryId = params.categoryId;
+  if (params.collectionId) {
+    where.collections = { some: { collectionId: params.collectionId } };
+  }
 
   if (params.status === "ACTIVE") {
     where.isActive = true;
@@ -122,14 +127,26 @@ export async function listAdminProducts(params: {
     where.isArchived = false;
   }
 
+  const orderBy: Prisma.ProductOrderByWithRelationInput =
+    params.sort === "price_asc"
+      ? { basePricePaise: "asc" }
+      : params.sort === "price_desc"
+      ? { basePricePaise: "desc" }
+      : params.sort === "name_asc"
+      ? { name: "asc" }
+      : { updatedAt: "desc" };
+
   const [items, total] = await Promise.all([
     prisma.product.findMany({
       where,
-      orderBy: { updatedAt: "desc" },
+      orderBy,
       skip: (page - 1) * pageSize,
       take: pageSize,
       include: {
         category: { select: { id: true, name: true } },
+        collections: {
+          include: { collection: { select: { id: true, name: true } } },
+        },
         images: { orderBy: { displayOrder: "asc" }, take: 1 },
         _count: { select: { variants: true } },
       },
@@ -149,7 +166,12 @@ export async function listAdminProducts(params: {
 export async function getAdminProductById(id: string) {
   return prisma.product.findUnique({
     where: { id },
-    include: publicProductInclude,
+    include: {
+      ...publicProductInclude,
+      variants: {
+        orderBy: { displayOrder: "asc" },
+      },
+    },
   });
 }
 

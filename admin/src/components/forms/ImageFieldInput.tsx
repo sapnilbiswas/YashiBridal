@@ -53,10 +53,10 @@ export function ImageFieldInput({
 
   return (
     <div className="space-y-2">
-      <label className="block text-xs font-medium text-slate-700">{label}</label>
+      <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">{label}</label>
       <div className="flex items-start gap-3">
         {value ? (
-          <div className="relative w-14 h-14 rounded-lg border border-slate-200 overflow-hidden bg-slate-100 shrink-0">
+          <div className="relative w-14 h-14 rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden bg-slate-100 dark:bg-slate-800 shrink-0">
             <img
               src={buildCloudinaryUrl(value, 400)}
               alt={label}
@@ -72,7 +72,7 @@ export function ImageFieldInput({
             </button>
           </div>
         ) : (
-          <div className="w-14 h-14 rounded-lg border border-dashed border-slate-300 bg-slate-50 flex items-center justify-center text-slate-400 shrink-0">
+          <div className="w-14 h-14 rounded-lg border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-[#0F1218] flex items-center justify-center text-slate-400 shrink-0">
             <ImageIcon className="w-5 h-5" />
           </div>
         )}
@@ -83,10 +83,10 @@ export function ImageFieldInput({
             value={value}
             onChange={(e) => onChange(e.target.value)}
             placeholder={placeholder}
-            className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+            className="w-full px-3 py-2 text-xs border border-slate-300 dark:border-slate-700 rounded-lg bg-white dark:bg-[#0F1218] text-slate-900 dark:text-slate-100"
           />
           <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium border border-slate-300 rounded-md bg-white hover:bg-slate-50 cursor-pointer">
+            <label className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium border border-slate-300 dark:border-slate-700 rounded-md bg-white dark:bg-[#13161D] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">
               <Upload className="w-3 h-3" />
               {uploading ? "Uploading..." : "Upload Image"}
               <input

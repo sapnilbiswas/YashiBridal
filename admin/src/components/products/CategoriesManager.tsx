@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
-import { Plus, Archive, Pencil, RotateCcw, X, Check } from "lucide-react";
+import { Plus, Archive, Pencil, RotateCcw, Check } from "lucide-react";
 import { buildCloudinaryUrl, slugify } from "@repo/utils";
 import { ImageFieldInput, type MediaPickerOption } from "../forms/ImageFieldInput";
+import { Badge, Button, Card, Input, Modal, PageHeader, Textarea } from "../ui";
 
 interface CategoryRow {
   id: string;
@@ -34,7 +35,6 @@ export function CategoriesManager({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  // Modal fields
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [description, setDescription] = useState("");
@@ -152,257 +152,265 @@ export function CategoriesManager({
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Categories ({items.length})</h1>
-          <p className="text-sm text-slate-500">
-            Manage category thumbnails, display order, SEO metadata, and storefront visibility.
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <label className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={showArchived}
-              onChange={(e) => {
-                setShowArchived(e.target.checked);
-                void reload(e.target.checked);
-              }}
-            />
-            Show Archived
-          </label>
-          <button
-            type="button"
-            onClick={openCreate}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#2C1810] text-white text-sm font-medium rounded-lg"
-          >
-            <Plus className="w-4 h-4" /> Add Category
-          </button>
-        </div>
-      </div>
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow="Catalogue"
+        title={`Categories (${items.length})`}
+        description="Manage category thumbnails, display order, SEO metadata, and storefront visibility."
+        actions={
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={showArchived}
+                onChange={(e) => {
+                  setShowArchived(e.target.checked);
+                  void reload(e.target.checked);
+                }}
+              />
+              Show Archived
+            </label>
+            <Button type="button" onClick={openCreate}>
+              <Plus className="w-4 h-4" /> Add Category
+            </Button>
+          </div>
+        }
+      />
 
       {error ? (
-        <div role="alert" className="p-3 bg-red-50 border border-red-200 text-xs text-red-700 rounded-lg">
+        <div
+          role="alert"
+          className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-xs text-red-700 dark:text-red-300 rounded-xl"
+        >
           {error}
         </div>
       ) : null}
       {notice ? (
-        <div className="p-3 bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 rounded-lg">
+        <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60 text-xs text-emerald-900 dark:text-emerald-200 rounded-xl">
           {notice}
         </div>
       ) : null}
 
-      <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
-        <table className="w-full text-sm text-left">
-          <thead className="bg-slate-50 border-b text-xs uppercase text-slate-500">
-            <tr>
-              <th className="px-4 py-3">Order</th>
-              <th className="px-4 py-3">Category</th>
-              <th className="px-4 py-3">Slug</th>
-              <th className="px-4 py-3">Products</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {items.map((cat) => (
-              <tr key={cat.id} className={cat.isArchived ? "bg-slate-50 opacity-70" : ""}>
-                <td className="px-4 py-3 text-xs font-mono text-slate-500">{cat.displayOrder}</td>
-                <td className="px-4 py-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-slate-100 overflow-hidden shrink-0 border border-slate-200">
-                      {cat.imageUrl ? (
-                        <img
-                          src={buildCloudinaryUrl(cat.imageUrl, 400, "1:1")}
-                          alt={cat.name}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : null}
+      {/* Desktop & Tablet Table */}
+      <Card className="hidden md:block overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm text-left">
+            <thead className="bg-slate-50 dark:bg-[#0F1218] border-b border-slate-200 dark:border-[#232936] text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <tr>
+                <th className="px-4 py-3">Order</th>
+                <th className="px-4 py-3">Category</th>
+                <th className="px-4 py-3">Slug</th>
+                <th className="px-4 py-3">Products</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-[#232936]">
+              {items.map((cat) => (
+                <tr key={cat.id} className={cat.isArchived ? "opacity-60" : ""}>
+                  <td className="px-4 py-3 text-xs font-mono text-slate-500">{cat.displayOrder}</td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden shrink-0 border border-slate-200 dark:border-slate-700">
+                        {cat.imageUrl ? (
+                          <img
+                            src={buildCloudinaryUrl(cat.imageUrl, 400, "1:1")}
+                            alt={cat.name}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : null}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-medium text-slate-900 dark:text-white">{cat.name}</p>
+                        {cat.description ? (
+                          <p className="text-xs text-slate-500 line-clamp-1 max-w-xs">
+                            {cat.description}
+                          </p>
+                        ) : null}
+                      </div>
                     </div>
-                    <div>
-                      <p className="font-medium text-slate-900">{cat.name}</p>
-                      {cat.description ? (
-                        <p className="text-xs text-slate-500 line-clamp-1 max-w-xs">
-                          {cat.description}
-                        </p>
-                      ) : null}
-                    </div>
-                  </div>
-                </td>
-                <td className="px-4 py-3 text-slate-500 text-xs">/{cat.slug}</td>
-                <td className="px-4 py-3">{cat._count.products}</td>
-                <td className="px-4 py-3">
-                  {cat.isArchived ? (
-                    <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-200 text-slate-700">
-                      Archived
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => toggleActive(cat)}
-                      className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                        cat.isActive
-                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                          : "bg-slate-100 text-slate-600 border border-slate-200"
-                      }`}
-                    >
-                      {cat.isActive ? "Active" : "Hidden"}
-                    </button>
-                  )}
-                </td>
-                <td className="px-4 py-3">
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => openEdit(cat)}
-                      className="inline-flex items-center gap-1 text-xs text-slate-700 hover:text-slate-900"
-                    >
-                      <Pencil className="w-3.5 h-3.5" /> Edit
-                    </button>
+                  </td>
+                  <td className="px-4 py-3 text-slate-500 text-xs">/{cat.slug}</td>
+                  <td className="px-4 py-3 text-xs">{cat._count.products}</td>
+                  <td className="px-4 py-3">
                     {cat.isArchived ? (
-                      <button
-                        type="button"
-                        onClick={() => handleRestore(cat)}
-                        className="inline-flex items-center gap-1 text-xs text-emerald-700 hover:underline"
-                      >
-                        <RotateCcw className="w-3.5 h-3.5" /> Restore
-                      </button>
+                      <Badge variant="neutral">Archived</Badge>
                     ) : (
-                      <button
-                        type="button"
-                        onClick={() => handleArchive(cat)}
-                        className="inline-flex items-center gap-1 text-xs text-red-700 hover:underline"
-                      >
-                        <Archive className="w-3.5 h-3.5" /> Archive
+                      <button type="button" onClick={() => void toggleActive(cat)}>
+                        <Badge variant={cat.isActive ? "success" : "neutral"}>
+                          {cat.isActive ? "Active" : "Hidden"}
+                        </Badge>
                       </button>
                     )}
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => openEdit(cat)}
+                        className="inline-flex items-center gap-1 text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                      >
+                        <Pencil className="w-3.5 h-3.5" /> Edit
+                      </button>
+                      {cat.isArchived ? (
+                        <button
+                          type="button"
+                          onClick={() => void handleRestore(cat)}
+                          className="inline-flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-400 hover:underline"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" /> Restore
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => void handleArchive(cat)}
+                          className="inline-flex items-center gap-1 text-xs text-red-600 dark:text-red-400 hover:underline"
+                        >
+                          <Archive className="w-3.5 h-3.5" /> Archive
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      {/* Mobile Cards (< md) */}
+      <div className="md:hidden space-y-3">
+        {items.map((cat) => (
+          <Card key={cat.id} className="p-3.5 space-y-3">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden shrink-0 border border-slate-200 dark:border-slate-700">
+                {cat.imageUrl ? (
+                  <img
+                    src={buildCloudinaryUrl(cat.imageUrl, 400, "1:1")}
+                    alt={cat.name}
+                    className="w-full h-full object-cover"
+                  />
+                ) : null}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold truncate">{cat.name}</p>
+                <p className="text-xs text-slate-500">
+                  #{cat.displayOrder} · /{cat.slug} · {cat._count.products} pieces
+                </p>
+              </div>
+              <Badge variant={cat.isArchived ? "neutral" : cat.isActive ? "success" : "neutral"}>
+                {cat.isArchived ? "Archived" : cat.isActive ? "Active" : "Hidden"}
+              </Badge>
+            </div>
+            <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-[#232936] text-xs">
+              <button type="button" onClick={() => openEdit(cat)} className="text-[#A67C52] font-medium">
+                Edit Category
+              </button>
+              {cat.isArchived ? (
+                <button type="button" onClick={() => void handleRestore(cat)} className="text-emerald-600">
+                  Restore
+                </button>
+              ) : (
+                <button type="button" onClick={() => void handleArchive(cat)} className="text-red-600">
+                  Archive
+                </button>
+              )}
+            </div>
+          </Card>
+        ))}
       </div>
 
-      {modalOpen ? (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto">
-          <form
-            onSubmit={handleSave}
-            className="bg-white rounded-xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-xl"
-          >
-            <div className="flex items-center justify-between border-b pb-3">
-              <h2 className="text-lg font-semibold">
-                {editingId ? "Edit Category" : "New Category"}
-              </h2>
-              <button type="button" onClick={() => setModalOpen(false)} aria-label="Close modal">
-                <X className="w-5 h-5 text-slate-500" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-medium mb-1">Category Name *</label>
-                <input
-                  required
-                  value={name}
-                  onChange={(e) => {
-                    setName(e.target.value);
-                    if (!editingId) setSlug(slugify(e.target.value));
-                  }}
-                  className="w-full px-3 py-2 text-sm border rounded-lg"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium mb-1">Slug *</label>
-                <input
-                  required
-                  value={slug}
-                  onChange={(e) => setSlug(slugify(e.target.value))}
-                  className="w-full px-3 py-2 text-sm border rounded-lg"
-                />
-              </div>
-            </div>
-
+      <Modal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={editingId ? "Edit Category" : "New Category"}
+      >
+        <form onSubmit={handleSave} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium mb-1">Description</label>
-              <textarea
-                rows={2}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                className="w-full px-3 py-2 text-sm border rounded-lg"
+              <label className="block text-xs font-medium mb-1">Category Name *</label>
+              <Input
+                required
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  if (!editingId) setSlug(slugify(e.target.value));
+                }}
               />
             </div>
+            <div>
+              <label className="block text-xs font-medium mb-1">Slug *</label>
+              <Input
+                required
+                value={slug}
+                onChange={(e) => setSlug(slugify(e.target.value))}
+              />
+            </div>
+          </div>
 
-            <ImageFieldInput
-              label="Category Thumbnail Image (Used in Carousels & Header)"
-              value={imageUrl}
-              onChange={setImageUrl}
-              folder="yashibridal/categories"
-              mediaOptions={mediaOptions}
+          <div>
+            <label className="block text-xs font-medium mb-1">Description</label>
+            <Textarea
+              rows={2}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
             />
+          </div>
 
-            <div className="grid grid-cols-2 gap-3 items-center">
-              <div>
-                <label className="block text-xs font-medium mb-1">Display Order</label>
-                <input
-                  type="number"
-                  min={0}
-                  value={displayOrder}
-                  onChange={(e) => setDisplayOrder(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border rounded-lg"
-                />
-              </div>
-              <label className="inline-flex items-center gap-2 text-sm pt-5">
-                <input
-                  type="checkbox"
-                  checked={isActive}
-                  onChange={(e) => setIsActive(e.target.checked)}
-                />
-                Visible on Storefront
-              </label>
-            </div>
+          <ImageFieldInput
+            label="Category Thumbnail Image (Used in Carousels & Header)"
+            value={imageUrl}
+            onChange={setImageUrl}
+            folder="yashibridal/categories"
+            mediaOptions={mediaOptions}
+          />
 
-            <div className="grid grid-cols-1 gap-3 border-t pt-3">
-              <div>
-                <label className="block text-xs font-medium mb-1">SEO Title (optional)</label>
-                <input
-                  value={seoTitle}
-                  onChange={(e) => setSeoTitle(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border rounded-lg"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium mb-1">SEO Meta Description</label>
-                <textarea
-                  rows={2}
-                  value={seoDescription}
-                  onChange={(e) => setSeoDescription(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border rounded-lg"
-                />
-              </div>
+          <div className="grid grid-cols-2 gap-3 items-center">
+            <div>
+              <label className="block text-xs font-medium mb-1">Display Order</label>
+              <Input
+                type="number"
+                min={0}
+                value={displayOrder}
+                onChange={(e) => setDisplayOrder(e.target.value)}
+              />
             </div>
+            <label className="inline-flex items-center gap-2 text-xs sm:text-sm pt-5">
+              <input
+                type="checkbox"
+                checked={isActive}
+                onChange={(e) => setIsActive(e.target.checked)}
+              />
+              Visible on Storefront
+            </label>
+          </div>
 
-            <div className="flex justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="px-4 py-2 text-sm border rounded-lg"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={saving}
-                className="inline-flex items-center gap-2 px-5 py-2 text-sm rounded-lg bg-[#2C1810] text-white disabled:opacity-50"
-              >
-                <Check className="w-4 h-4" />
-                {saving ? "Saving..." : "Save Category"}
-              </button>
+          <div className="grid grid-cols-1 gap-3 border-t border-slate-100 dark:border-[#232936] pt-3">
+            <div>
+              <label className="block text-xs font-medium mb-1">SEO Title (optional)</label>
+              <Input value={seoTitle} onChange={(e) => setSeoTitle(e.target.value)} />
             </div>
-          </form>
-        </div>
-      ) : null}
+            <div>
+              <label className="block text-xs font-medium mb-1">SEO Meta Description</label>
+              <Textarea
+                rows={2}
+                value={seoDescription}
+                onChange={(e) => setSeoDescription(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2.5 pt-2">
+            <Button type="button" variant="outline" onClick={() => setModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={saving}>
+              <Check className="w-4 h-4" />
+              {saving ? "Saving..." : "Save Category"}
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

@@ -182,6 +182,16 @@ export async function updateContact(
   return updated;
 }
 
+export async function getContactDetail(id: string) {
+  return prisma.contact.findUnique({
+    where: { id },
+    include: {
+      tags: { include: { tag: true } },
+      consentEvents: { orderBy: { createdAt: "desc" }, take: 25 },
+    },
+  });
+}
+
 export async function archiveContact(
   id: string,
   actor: { id: string; email: string }

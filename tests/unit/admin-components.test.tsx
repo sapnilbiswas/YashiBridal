@@ -6,6 +6,13 @@ import { AppearanceForm } from "../../admin/src/components/forms/AppearanceForm"
 import { SettingsForm } from "../../admin/src/components/forms/SettingsForm";
 import { CategoriesManager } from "../../admin/src/components/products/CategoriesManager";
 import { CollectionsManager } from "../../admin/src/components/products/CollectionsManager";
+import { UsersManager } from "../../admin/src/components/settings/UsersManager";
+import { SeoManager } from "../../admin/src/components/search/SeoManager";
+import { CommandPalette } from "../../admin/src/components/layout/CommandPalette";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+}));
 
 describe("Admin AppearanceForm & SettingsForm controls", () => {
   it("supports reordering sections, toggling visibility, editing promotional banner, and publishing", async () => {
@@ -160,7 +167,7 @@ describe("Admin AppearanceForm & SettingsForm controls", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
-    expect(screen.getByText("Edit Category")).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Edit Category" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Save Category/i }));
 
     await waitFor(() =>
@@ -212,5 +219,65 @@ describe("Admin AppearanceForm & SettingsForm controls", () => {
     expect(body.productIds).toEqual(["p1", "p2"]);
 
     vi.unstubAllGlobals();
+  });
+
+  it("renders UsersManager role controls, SeoManager live snippet preview, and CommandPalette search", () => {
+    render(
+      <UsersManager
+        currentUserId="u1"
+        initialUsers={[
+          {
+            id: "u1",
+            name: "Owner",
+            email: "admin@yashi.in",
+            role: "SUPER_ADMIN",
+            isActive: true,
+            createdAt: "2026-12-31T00:00:00.000Z",
+          },
+          {
+            id: "u2",
+            name: "Merchandiser",
+            email: "catalog@yashi.in",
+            role: "CATALOG_MANAGER",
+            isActive: true,
+            createdAt: "2026-12-31T00:00:00.000Z",
+          },
+        ]}
+      />
+    );
+    expect(screen.getAllByText("admin@yashi.in").length).toBeGreaterThan(0);
+    expect(screen.getByLabelText("Role for catalog@yashi.in")).toBeTruthy();
+
+    render(
+      <SeoManager
+        initialProducts={[
+          {
+            id: "p1",
+            kind: "product",
+            name: "Crimson Bridal Lehenga",
+            slug: "crimson-bridal-lehenga",
+            fallbackDescription: "Pure velvet lehenga",
+            seoTitle: "Crimson Lehenga | Yashi Bridal",
+            seoDescription: "Handcrafted zardozi lehenga",
+            imageUrl: null,
+          },
+        ]}
+        initialCategories={[]}
+        initialCollections={[]}
+        storefrontUrl="https://yashibridal-client-57987t.amplify.app"
+      />
+    );
+    expect(screen.getByText("Google Search Snippet Preview")).toBeTruthy();
+    expect(screen.getAllByText("Crimson Lehenga | Yashi Bridal").length).toBeGreaterThan(0);
+
+    render(
+      <CommandPalette
+        open
+        onClose={vi.fn()}
+        navEntries={[{ href: "/products", label: "Products", group: "Catalogue" }]}
+      />
+    );
+    expect(screen.getByLabelText("Search command palette")).toBeTruthy();
+    expect(screen.getByText("Create New Product")).toBeTruthy();
   });
 });
