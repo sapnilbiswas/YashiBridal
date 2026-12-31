@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
-import { Upload, Trash2, Copy, Check, Pencil, X } from "lucide-react";
+import { Upload, Trash2, Copy, Check, Pencil } from "lucide-react";
 import { buildCloudinaryUrl, isVideoMedia } from "@repo/utils";
 import { uploadFilesToCloudinary } from "../../lib/cloudinary-upload";
+import { Button, Card, Input, Modal, PageHeader, Select } from "../ui";
 
 interface MediaRow {
   id: string;
@@ -94,85 +95,84 @@ export function MediaLibraryManager({
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Media Library ({items.length})</h1>
-          <p className="text-sm text-slate-500">
-            Signed direct Cloudinary uploads using standardized responsive widths (400 / 800 / 1200).
-          </p>
-        </div>
-
-        <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#2C1810] text-white text-sm font-medium cursor-pointer">
-          <Upload className="w-4 h-4" />
-          {uploading ? "Uploading..." : "Upload Media"}
-          <input
-            type="file"
-            multiple
-            accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm,video/quicktime"
-            onChange={(e) => handleUploadFiles(e.target.files)}
-            className="hidden"
-          />
-        </label>
-      </div>
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow="Catalogue"
+        title={`Media Library (${items.length})`}
+        description="Signed direct Cloudinary uploads using standardized responsive widths (400 / 800 / 1200)."
+        actions={
+          <label className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-[#2C1810] dark:bg-[#C8A074] text-white dark:text-[#0B0D11] text-xs font-medium cursor-pointer">
+            <Upload className="w-3.5 h-3.5" />
+            {uploading ? "Uploading..." : "Upload Media"}
+            <input
+              type="file"
+              multiple
+              accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm,video/quicktime"
+              onChange={(e) => void handleUploadFiles(e.target.files)}
+              className="hidden"
+            />
+          </label>
+        }
+      />
 
       {!cloudinaryConfigured ? (
-        <div className="bg-amber-50 border border-amber-200 text-amber-900 text-xs rounded-xl p-4">
+        <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 text-amber-900 dark:text-amber-200 text-xs rounded-xl p-4">
           Cloudinary credentials (<code>CLOUDINARY_CLOUD_NAME</code>,{" "}
           <code>CLOUDINARY_API_KEY</code>, <code>CLOUDINARY_API_SECRET</code>) are not configured
           in environment variables. Existing seeded assets remain visible below.
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-3 bg-white p-4 rounded-xl border border-slate-200">
-        <input
-          type="search"
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            void reload(e.target.value, mediaType, unassignedOnly);
-          }}
-          placeholder="Search alt text or public ID..."
-          className="px-3 py-2 text-sm border rounded-lg w-64"
-        />
-        <select
-          value={mediaType}
-          onChange={(e) => {
-            const next = e.target.value as "all" | "image" | "video";
-            setMediaType(next);
-            void reload(search, next, unassignedOnly);
-          }}
-          aria-label="Filter media type"
-          className="px-3 py-2 text-sm border rounded-lg"
-        >
-          <option value="all">All Media</option>
-          <option value="image">Images Only</option>
-          <option value="video">Videos Only</option>
-        </select>
-        <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={unassignedOnly}
+      <Card>
+        <div className="p-3.5 flex flex-wrap items-center gap-3">
+          <Input
+            type="search"
+            value={search}
             onChange={(e) => {
-              setUnassignedOnly(e.target.checked);
-              void reload(search, mediaType, e.target.checked);
+              setSearch(e.target.value);
+              void reload(e.target.value, mediaType, unassignedOnly);
             }}
+            placeholder="Search alt text or public ID..."
+            className="sm:w-64"
           />
-          Unassigned Only
-        </label>
-      </div>
+          <Select
+            value={mediaType}
+            onChange={(e) => {
+              const next = e.target.value as "all" | "image" | "video";
+              setMediaType(next);
+              void reload(search, next, unassignedOnly);
+            }}
+            aria-label="Filter media type"
+            className="sm:w-44"
+          >
+            <option value="all">All Media</option>
+            <option value="image">Images Only</option>
+            <option value="video">Videos Only</option>
+          </Select>
+          <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={unassignedOnly}
+              onChange={(e) => {
+                setUnassignedOnly(e.target.checked);
+                void reload(search, mediaType, e.target.checked);
+              }}
+            />
+            Unassigned Only
+          </label>
+        </div>
+      </Card>
 
       {message ? (
-        <div className="bg-slate-900 text-white text-xs px-4 py-2.5 rounded-lg">{message}</div>
+        <div className="bg-slate-900 dark:bg-slate-800 text-white text-xs px-4 py-2.5 rounded-xl">
+          {message}
+        </div>
       ) : null}
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5">
         {items.map((item) => (
-          <div
-            key={item.id}
-            className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col"
-          >
-            <div className="aspect-[4/5] bg-slate-100">
+          <Card key={item.id} className="overflow-hidden flex flex-col">
+            <div className="aspect-[4/5] bg-slate-100 dark:bg-slate-900">
               {isVideoMedia(item.secureUrl, item.format) ? (
                 <video
                   src={item.secureUrl}
@@ -192,21 +192,21 @@ export function MediaLibraryManager({
             </div>
             <div className="p-3 space-y-1.5 text-xs flex-1 flex flex-col justify-between">
               <div>
-                <p className="font-medium text-slate-900 truncate">
+                <p className="font-medium text-slate-900 dark:text-white truncate">
                   {item.altText || item.cloudinaryPublicId}
                 </p>
                 <p className="text-slate-500">
                   {item.width}×{item.height} · {item.format.toUpperCase()}
                 </p>
                 {item.product ? (
-                  <p className="text-[11px] text-[#8E6640] truncate mt-0.5">
+                  <p className="text-[11px] text-[#8E6640] dark:text-[#C8A074] truncate mt-0.5">
                     Linked: {item.product.name}
                   </p>
                 ) : (
                   <p className="text-[11px] text-slate-400 mt-0.5">Unassigned</p>
                 )}
               </div>
-              <div className="flex items-center justify-between pt-1.5 border-t border-slate-100">
+              <div className="flex items-center justify-between pt-1.5 border-t border-slate-100 dark:border-[#232936]">
                 <button
                   type="button"
                   onClick={() => {
@@ -214,11 +214,11 @@ export function MediaLibraryManager({
                     setCopiedId(item.id);
                     setTimeout(() => setCopiedId(null), 1500);
                   }}
-                  className="inline-flex items-center gap-1 text-slate-600 hover:text-slate-900"
+                  className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300 hover:text-slate-900"
                 >
                   {copiedId === item.id ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-emerald-700" /> Copied
+                      <Check className="w-3.5 h-3.5 text-emerald-600" /> Copied
                     </>
                   ) : (
                     <>
@@ -231,13 +231,13 @@ export function MediaLibraryManager({
                     type="button"
                     onClick={() => openEdit(item)}
                     aria-label="Edit media metadata"
-                    className="text-slate-600 hover:text-slate-900"
+                    className="text-slate-500 hover:text-slate-900 dark:hover:text-white"
                   >
                     <Pencil className="w-3.5 h-3.5" />
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleDelete(item.id)}
+                    onClick={() => void handleDelete(item.id)}
                     aria-label="Delete image"
                     className="text-red-600 hover:text-red-800"
                   >
@@ -246,65 +246,47 @@ export function MediaLibraryManager({
                 </div>
               </div>
             </div>
-          </div>
+          </Card>
         ))}
       </div>
 
-      {editing ? (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <form
-            onSubmit={handleSaveMeta}
-            className="bg-white rounded-xl max-w-md w-full p-6 space-y-4 shadow-xl"
-          >
-            <div className="flex items-center justify-between border-b pb-3">
-              <h2 className="text-base font-semibold">Edit Media Details</h2>
-              <button type="button" onClick={() => setEditing(null)}>
-                <X className="w-4 h-4 text-slate-500" />
-              </button>
-            </div>
+      <Modal
+        open={Boolean(editing)}
+        onClose={() => setEditing(null)}
+        title="Edit Media Details"
+        maxWidth="max-w-md"
+      >
+        <form onSubmit={handleSaveMeta} className="space-y-4">
+          <div>
+            <label className="block text-xs font-medium mb-1">Alt Text / Caption</label>
+            <Input value={editAlt} onChange={(e) => setEditAlt(e.target.value)} />
+          </div>
+          {productOptions.length > 0 ? (
             <div>
-              <label className="block text-xs font-medium mb-1">Alt Text / Caption</label>
-              <input
-                value={editAlt}
-                onChange={(e) => setEditAlt(e.target.value)}
-                className="w-full px-3 py-2 text-sm border rounded-lg"
-              />
-            </div>
-            {productOptions.length > 0 ? (
-              <div>
-                <label className="block text-xs font-medium mb-1">Assigned Product</label>
-                <select
-                  value={editProductId}
-                  onChange={(e) => setEditProductId(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border rounded-lg"
-                >
-                  <option value="">Unassigned</option>
-                  {productOptions.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ) : null}
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setEditing(null)}
-                className="px-4 py-2 text-xs border rounded-lg"
+              <label className="block text-xs font-medium mb-1">Assigned Product</label>
+              <Select
+                value={editProductId}
+                onChange={(e) => setEditProductId(e.target.value)}
               >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="px-4 py-2 text-xs bg-[#2C1810] text-white rounded-lg"
-              >
-                Save Metadata
-              </button>
+                <option value="">Unassigned</option>
+                {productOptions.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </Select>
             </div>
-          </form>
-        </div>
-      ) : null}
+          ) : null}
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="outline" size="sm" onClick={() => setEditing(null)}>
+              Cancel
+            </Button>
+            <Button type="submit" size="sm">
+              Save Metadata
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

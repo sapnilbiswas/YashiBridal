@@ -43,6 +43,11 @@ export async function getAdminDashboardOverview(days = 30) {
     campaignCostAgg,
     recentCampaigns,
     recentConversations,
+    failedCampaigns,
+    upcomingCampaigns,
+    recentAuditLogs,
+    searchCount,
+    categoryViews,
     topViewedGroups,
     topEnquiredGroups,
     rawRecentEvents,
@@ -85,6 +90,36 @@ export async function getAdminDashboardOverview(days = 30) {
     prisma.conversation.findMany({
       orderBy: { lastMessageAt: "desc" },
       take: 5,
+    }),
+    prisma.campaign.findMany({
+      where: { status: "FAILED" },
+      orderBy: { updatedAt: "desc" },
+      take: 5,
+      select: { id: true, name: true, eligibleCount: true, updatedAt: true },
+    }),
+    prisma.campaign.findMany({
+      where: { status: "SCHEDULED" },
+      orderBy: { scheduledAt: "asc" },
+      take: 5,
+      include: { template: { select: { name: true } } },
+    }),
+    prisma.adminAuditLog.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 8,
+      select: {
+        id: true,
+        actorEmail: true,
+        action: true,
+        resourceType: true,
+        resourceId: true,
+        createdAt: true,
+      },
+    }),
+    prisma.analyticsEvent.count({
+      where: { eventType: "SEARCH", createdAt: { gte: since } },
+    }),
+    prisma.analyticsEvent.count({
+      where: { eventType: "CATEGORY_VIEW", createdAt: { gte: since } },
     }),
     prisma.analyticsEvent.groupBy({
       by: ["productId"],
@@ -172,6 +207,8 @@ export async function getAdminDashboardOverview(days = 30) {
       totalCollections,
       productViews,
       whatsappOrderClicks,
+      searchCount,
+      categoryViews,
       mostViewedProducts: topViewedGroups
         .map((g) => ({
           product: productMap.get(g.productId!),
@@ -198,10 +235,14 @@ export async function getAdminDashboardOverview(days = 30) {
       messagesDelivered: delivered,
       messagesRead: read,
       failedMessages: failed,
+      deliveryRate: submitted > 0 ? Math.round((delivered / submitted) * 1000) / 10 : 0,
       estimatedCampaignCostPaise: campaignCostAgg._sum.estimatedCostPaise ?? 0,
     },
     trends: Array.from(dailyMap.values()),
     recentCampaigns,
     recentConversations,
+    failedCampaigns,
+    upcomingCampaigns,
+    recentAuditLogs,
   };
 }

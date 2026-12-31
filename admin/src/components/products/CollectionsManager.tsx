@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
-import { Plus, Pencil, Archive, RotateCcw, X, Check } from "lucide-react";
+import { Plus, Pencil, Archive, RotateCcw, Check } from "lucide-react";
 import { buildCloudinaryUrl, slugify } from "@repo/utils";
 import { ImageFieldInput, type MediaPickerOption } from "../forms/ImageFieldInput";
+import { Badge, Button, Card, Input, Modal, PageHeader, Textarea } from "../ui";
 
 interface CollectionRow {
   id: string;
@@ -38,7 +39,6 @@ export function CollectionsManager({
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
-  // Modal fields
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [description, setDescription] = useState("");
@@ -178,317 +178,319 @@ export function CollectionsManager({
   );
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Collections ({items.length})</h1>
-          <p className="text-sm text-slate-500">
-            Curate seasonal capsules, hero slides, bento imagery, and assigned couture pieces.
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <label className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={showArchived}
-              onChange={(e) => {
-                setShowArchived(e.target.checked);
-                void reload(e.target.checked);
-              }}
-            />
-            Show Archived
-          </label>
-          <button
-            type="button"
-            onClick={openCreate}
-            className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#2C1810] text-white text-sm font-medium rounded-lg"
-          >
-            <Plus className="w-4 h-4" /> Create Collection
-          </button>
-        </div>
-      </div>
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow="Catalogue"
+        title={`Collections (${items.length})`}
+        description="Curate seasonal capsules, hero slides, bento imagery, and assigned couture pieces."
+        actions={
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={showArchived}
+                onChange={(e) => {
+                  setShowArchived(e.target.checked);
+                  void reload(e.target.checked);
+                }}
+              />
+              Show Archived
+            </label>
+            <Button type="button" onClick={openCreate}>
+              <Plus className="w-4 h-4" /> Create Collection
+            </Button>
+          </div>
+        }
+      />
 
       {error ? (
-        <div role="alert" className="p-3 bg-red-50 border border-red-200 text-xs text-red-700 rounded-lg">
+        <div
+          role="alert"
+          className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-xs text-red-700 dark:text-red-300 rounded-xl"
+        >
           {error}
         </div>
       ) : null}
       {notice ? (
-        <div className="p-3 bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 rounded-lg">
+        <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60 text-xs text-emerald-900 dark:text-emerald-200 rounded-xl">
           {notice}
         </div>
       ) : null}
 
-      <div className="bg-white border border-slate-200 rounded-xl overflow-x-auto">
-        <table className="w-full text-sm text-left">
-          <thead className="bg-slate-50 border-b text-xs uppercase text-slate-500">
-            <tr>
-              <th className="px-4 py-3">Order</th>
-              <th className="px-4 py-3">Collection</th>
-              <th className="px-4 py-3">Slug</th>
-              <th className="px-4 py-3">Products</th>
-              <th className="px-4 py-3">Featured</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {items.map((col) => (
-              <tr key={col.id} className={col.isArchived ? "bg-slate-50 opacity-70" : ""}>
-                <td className="px-4 py-3 text-xs font-mono text-slate-500">{col.displayOrder}</td>
-                <td className="px-4 py-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-12 rounded bg-slate-100 overflow-hidden shrink-0 border border-slate-200">
-                      {col.imageUrl ? (
-                        <img
-                          src={buildCloudinaryUrl(col.imageUrl, 400, "4:5")}
-                          alt={col.name}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : null}
+      <Card className="hidden md:block overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm text-left">
+            <thead className="bg-slate-50 dark:bg-[#0F1218] border-b border-slate-200 dark:border-[#232936] text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              <tr>
+                <th className="px-4 py-3">Order</th>
+                <th className="px-4 py-3">Collection</th>
+                <th className="px-4 py-3">Slug</th>
+                <th className="px-4 py-3">Products</th>
+                <th className="px-4 py-3">Featured</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-[#232936]">
+              {items.map((col) => (
+                <tr key={col.id} className={col.isArchived ? "opacity-60" : ""}>
+                  <td className="px-4 py-3 text-xs font-mono text-slate-500">{col.displayOrder}</td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-12 rounded bg-slate-100 dark:bg-slate-800 overflow-hidden shrink-0 border border-slate-200 dark:border-slate-700">
+                        {col.imageUrl ? (
+                          <img
+                            src={buildCloudinaryUrl(col.imageUrl, 400, "4:5")}
+                            alt={col.name}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : null}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-medium text-slate-900 dark:text-white">{col.name}</p>
+                        {col.description ? (
+                          <p className="text-xs text-slate-500 line-clamp-1 max-w-xs">
+                            {col.description}
+                          </p>
+                        ) : null}
+                      </div>
                     </div>
-                    <div>
-                      <p className="font-medium text-slate-900">{col.name}</p>
-                      {col.description ? (
-                        <p className="text-xs text-slate-500 line-clamp-1 max-w-xs">
-                          {col.description}
-                        </p>
-                      ) : null}
-                    </div>
-                  </div>
-                </td>
-                <td className="px-4 py-3 text-slate-500 text-xs">/{col.slug}</td>
-                <td className="px-4 py-3">{col._count.products}</td>
-                <td className="px-4 py-3">
-                  <button
-                    type="button"
-                    onClick={() => toggleFeatured(col)}
-                    className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                      col.isFeatured
-                        ? "bg-amber-50 text-amber-800 border border-amber-200"
-                        : "bg-slate-100 text-slate-600"
-                    }`}
-                  >
-                    {col.isFeatured ? "Featured" : "Standard"}
-                  </button>
-                </td>
-                <td className="px-4 py-3">
-                  {col.isArchived ? (
-                    <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-200 text-slate-700">
-                      Archived
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => toggleActive(col)}
-                      className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                        col.isActive
-                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                          : "bg-slate-100 text-slate-600"
-                      }`}
-                    >
-                      {col.isActive ? "Active" : "Hidden"}
+                  </td>
+                  <td className="px-4 py-3 text-slate-500 text-xs">/{col.slug}</td>
+                  <td className="px-4 py-3 text-xs">{col._count.products}</td>
+                  <td className="px-4 py-3">
+                    <button type="button" onClick={() => void toggleFeatured(col)}>
+                      <Badge variant={col.isFeatured ? "gold" : "neutral"}>
+                        {col.isFeatured ? "Featured" : "Standard"}
+                      </Badge>
                     </button>
-                  )}
-                </td>
-                <td className="px-4 py-3">
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => openEdit(col)}
-                      className="inline-flex items-center gap-1 text-xs text-slate-700 hover:text-slate-900"
-                    >
-                      <Pencil className="w-3.5 h-3.5" /> Edit
-                    </button>
+                  </td>
+                  <td className="px-4 py-3">
                     {col.isArchived ? (
-                      <button
-                        type="button"
-                        onClick={() => handleRestore(col)}
-                        className="inline-flex items-center gap-1 text-xs text-emerald-700 hover:underline"
-                      >
-                        <RotateCcw className="w-3.5 h-3.5" /> Restore
-                      </button>
+                      <Badge variant="neutral">Archived</Badge>
                     ) : (
-                      <button
-                        type="button"
-                        onClick={() => handleArchive(col)}
-                        className="inline-flex items-center gap-1 text-xs text-red-700 hover:underline"
-                      >
-                        <Archive className="w-3.5 h-3.5" /> Archive
+                      <button type="button" onClick={() => void toggleActive(col)}>
+                        <Badge variant={col.isActive ? "success" : "neutral"}>
+                          {col.isActive ? "Active" : "Hidden"}
+                        </Badge>
                       </button>
                     )}
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() => openEdit(col)}
+                        className="inline-flex items-center gap-1 text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
+                      >
+                        <Pencil className="w-3.5 h-3.5" /> Edit
+                      </button>
+                      {col.isArchived ? (
+                        <button
+                          type="button"
+                          onClick={() => void handleRestore(col)}
+                          className="inline-flex items-center gap-1 text-xs text-emerald-700 dark:text-emerald-400 hover:underline"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" /> Restore
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => void handleArchive(col)}
+                          className="inline-flex items-center gap-1 text-xs text-red-600 dark:text-red-400 hover:underline"
+                        >
+                          <Archive className="w-3.5 h-3.5" /> Archive
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      {/* Mobile Cards (< md) */}
+      <div className="md:hidden space-y-3">
+        {items.map((col) => (
+          <Card key={col.id} className="p-3.5 space-y-3">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-14 rounded-lg bg-slate-100 dark:bg-slate-800 overflow-hidden shrink-0 border border-slate-200 dark:border-slate-700">
+                {col.imageUrl ? (
+                  <img
+                    src={buildCloudinaryUrl(col.imageUrl, 400, "4:5")}
+                    alt={col.name}
+                    className="w-full h-full object-cover"
+                  />
+                ) : null}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold truncate">{col.name}</p>
+                <p className="text-xs text-slate-500">
+                  #{col.displayOrder} · {col._count.products} pieces
+                </p>
+                <div className="flex gap-1.5 mt-1">
+                  {col.isFeatured ? <Badge variant="gold">Featured</Badge> : null}
+                  <Badge variant={col.isArchived ? "neutral" : col.isActive ? "success" : "neutral"}>
+                    {col.isArchived ? "Archived" : col.isActive ? "Active" : "Hidden"}
+                  </Badge>
+                </div>
+              </div>
+            </div>
+            <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-[#232936] text-xs">
+              <button type="button" onClick={() => openEdit(col)} className="text-[#A67C52] font-medium">
+                Edit Collection
+              </button>
+              {col.isArchived ? (
+                <button type="button" onClick={() => void handleRestore(col)} className="text-emerald-600">
+                  Restore
+                </button>
+              ) : (
+                <button type="button" onClick={() => void handleArchive(col)} className="text-red-600">
+                  Archive
+                </button>
+              )}
+            </div>
+          </Card>
+        ))}
       </div>
 
-      {modalOpen ? (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto">
-          <form
-            onSubmit={handleSave}
-            className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-xl"
-          >
-            <div className="flex items-center justify-between border-b pb-3">
-              <h2 className="text-lg font-semibold">
-                {editingId ? "Edit Collection" : "Create Collection"}
-              </h2>
-              <button type="button" onClick={() => setModalOpen(false)} aria-label="Close modal">
-                <X className="w-5 h-5 text-slate-500" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-medium mb-1">Collection Name *</label>
-                <input
-                  required
-                  value={name}
-                  onChange={(e) => {
-                    setName(e.target.value);
-                    if (!editingId) setSlug(slugify(e.target.value));
-                  }}
-                  className="w-full px-3 py-2 text-sm border rounded-lg"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium mb-1">Slug *</label>
-                <input
-                  required
-                  value={slug}
-                  onChange={(e) => setSlug(slugify(e.target.value))}
-                  className="w-full px-3 py-2 text-sm border rounded-lg"
-                />
-              </div>
-            </div>
-
+      <Modal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={editingId ? "Edit Collection" : "Create Collection"}
+        maxWidth="max-w-2xl"
+      >
+        <form onSubmit={handleSave} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium mb-1">Editorial Description</label>
-              <textarea
-                rows={2}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                className="w-full px-3 py-2 text-sm border rounded-lg"
+              <label className="block text-xs font-medium mb-1">Collection Name *</label>
+              <Input
+                required
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  if (!editingId) setSlug(slugify(e.target.value));
+                }}
               />
             </div>
+            <div>
+              <label className="block text-xs font-medium mb-1">Slug *</label>
+              <Input
+                required
+                value={slug}
+                onChange={(e) => setSlug(slugify(e.target.value))}
+              />
+            </div>
+          </div>
 
-            <ImageFieldInput
-              label="Collection Cover Image (Hero Slides & Bento Grid)"
-              value={imageUrl}
-              onChange={setImageUrl}
-              folder="yashibridal/collections"
-              mediaOptions={mediaOptions}
+          <div>
+            <label className="block text-xs font-medium mb-1">Editorial Description</label>
+            <Textarea
+              rows={2}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
             />
+          </div>
 
-            <div className="flex flex-wrap items-center gap-5 pt-1">
-              <div className="w-28">
-                <label className="block text-xs font-medium mb-1">Display Order</label>
-                <input
-                  type="number"
-                  min={0}
-                  value={displayOrder}
-                  onChange={(e) => setDisplayOrder(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border rounded-lg"
-                />
-              </div>
-              <label className="inline-flex items-center gap-2 text-sm pt-4">
-                <input
-                  type="checkbox"
-                  checked={isFeatured}
-                  onChange={(e) => setIsFeatured(e.target.checked)}
-                />
-                Featured on Homepage
-              </label>
-              <label className="inline-flex items-center gap-2 text-sm pt-4">
-                <input
-                  type="checkbox"
-                  checked={isActive}
-                  onChange={(e) => setIsActive(e.target.checked)}
-                />
-                Visible on Storefront
-              </label>
+          <ImageFieldInput
+            label="Collection Cover Image (Hero Slides & Bento Grid)"
+            value={imageUrl}
+            onChange={setImageUrl}
+            folder="yashibridal/collections"
+            mediaOptions={mediaOptions}
+          />
+
+          <div className="flex flex-wrap items-center gap-5 pt-1">
+            <div className="w-28">
+              <label className="block text-xs font-medium mb-1">Display Order</label>
+              <Input
+                type="number"
+                min={0}
+                value={displayOrder}
+                onChange={(e) => setDisplayOrder(e.target.value)}
+              />
             </div>
+            <label className="inline-flex items-center gap-2 text-xs sm:text-sm pt-4">
+              <input
+                type="checkbox"
+                checked={isFeatured}
+                onChange={(e) => setIsFeatured(e.target.checked)}
+              />
+              Featured on Homepage
+            </label>
+            <label className="inline-flex items-center gap-2 text-xs sm:text-sm pt-4">
+              <input
+                type="checkbox"
+                checked={isActive}
+                onChange={(e) => setIsActive(e.target.checked)}
+              />
+              Visible on Storefront
+            </label>
+          </div>
 
-            {productOptions.length > 0 ? (
-              <div className="border-t pt-3 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <label className="text-xs font-semibold uppercase text-slate-600">
-                    Assigned Couture Pieces ({productIds.length} selected)
-                  </label>
-                  <input
-                    type="search"
-                    value={productSearch}
-                    onChange={(e) => setProductSearch(e.target.value)}
-                    placeholder="Filter products..."
-                    className="px-2.5 py-1 text-xs border rounded-lg w-48"
-                  />
-                </div>
-                <div className="max-h-40 overflow-y-auto border border-slate-200 rounded-lg p-2 grid grid-cols-1 sm:grid-cols-2 gap-1.5 bg-slate-50">
-                  {filteredProducts.map((p) => {
-                    const checked = productIds.includes(p.id);
-                    return (
-                      <label
-                        key={p.id}
-                        className="flex items-center gap-2 text-xs px-2 py-1 rounded hover:bg-white cursor-pointer"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() =>
-                            setProductIds((prev) =>
-                              checked ? prev.filter((id) => id !== p.id) : [...prev, p.id]
-                            )
-                          }
-                        />
-                        <span className="truncate">{p.name}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : null}
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-t pt-3">
-              <div>
-                <label className="block text-xs font-medium mb-1">SEO Title</label>
-                <input
-                  value={seoTitle}
-                  onChange={(e) => setSeoTitle(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border rounded-lg"
+          {productOptions.length > 0 ? (
+            <div className="border-t border-slate-100 dark:border-[#232936] pt-3 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-xs font-semibold uppercase text-slate-600 dark:text-slate-300">
+                  Assigned Couture Pieces ({productIds.length} selected)
+                </label>
+                <Input
+                  type="search"
+                  value={productSearch}
+                  onChange={(e) => setProductSearch(e.target.value)}
+                  placeholder="Filter products..."
+                  className="w-full sm:w-48 h-8 text-xs"
                 />
               </div>
-              <div>
-                <label className="block text-xs font-medium mb-1">SEO Description</label>
-                <input
-                  value={seoDescription}
-                  onChange={(e) => setSeoDescription(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border rounded-lg"
-                />
+              <div className="max-h-40 overflow-y-auto border border-slate-200 dark:border-[#232936] rounded-lg p-2 grid grid-cols-1 sm:grid-cols-2 gap-1.5 bg-slate-50 dark:bg-[#0F1218]">
+                {filteredProducts.map((p) => {
+                  const checked = productIds.includes(p.id);
+                  return (
+                    <label
+                      key={p.id}
+                      className="flex items-center gap-2 text-xs px-2 py-1 rounded hover:bg-white dark:hover:bg-slate-800 cursor-pointer"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() =>
+                          setProductIds((prev) =>
+                            checked ? prev.filter((id) => id !== p.id) : [...prev, p.id]
+                          )
+                        }
+                      />
+                      <span className="truncate">{p.name}</span>
+                    </label>
+                  );
+                })}
               </div>
             </div>
+          ) : null}
 
-            <div className="flex justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="px-4 py-2 text-sm border rounded-lg"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={saving}
-                className="inline-flex items-center gap-2 px-5 py-2 text-sm rounded-lg bg-[#2C1810] text-white disabled:opacity-50"
-              >
-                <Check className="w-4 h-4" />
-                {saving ? "Saving..." : "Save Collection"}
-              </button>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-slate-100 dark:border-[#232936] pt-3">
+            <div>
+              <label className="block text-xs font-medium mb-1">SEO Title</label>
+              <Input value={seoTitle} onChange={(e) => setSeoTitle(e.target.value)} />
             </div>
-          </form>
-        </div>
-      ) : null}
+            <div>
+              <label className="block text-xs font-medium mb-1">SEO Description</label>
+              <Input value={seoDescription} onChange={(e) => setSeoDescription(e.target.value)} />
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2.5 pt-2">
+            <Button type="button" variant="outline" onClick={() => setModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={saving}>
+              <Check className="w-4 h-4" />
+              {saving ? "Saving..." : "Save Collection"}
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

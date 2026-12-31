@@ -1,13 +1,41 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --admin-bg: #f8fafc;
+  --admin-bg: #f6f7f9;
   --admin-surface: #ffffff;
+  --admin-surface-subtle: #f1f3f6;
   --admin-ink: #0f172a;
+  --admin-secondary: #475569;
   --admin-muted: #64748b;
   --admin-border: #e2e8f0;
+  --admin-border-strong: #cbd5e1;
   --admin-accent: #2c1810;
   --admin-gold: #a67c52;
+  --admin-gold-soft: #f5efe6;
+}
+
+.dark {
+  --admin-bg: #0b0d11;
+  --admin-surface: #13161d;
+  --admin-surface-subtle: #1b2029;
+  --admin-ink: #f1f5f9;
+  --admin-secondary: #cbd5e1;
+  --admin-muted: #94a3b8;
+  --admin-border: #232936;
+  --admin-border-strong: #333c4d;
+  --admin-accent: #c8a074;
+  --admin-gold: #c8a074;
+  --admin-gold-soft: rgba(200, 160, 116, 0.14);
+}
+
+html {
+  color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
 }
 
 body {
@@ -15,9 +43,21 @@ body {
   color: var(--admin-ink);
   font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
 }
 
 :focus-visible {
   outline: 2px solid var(--admin-gold);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

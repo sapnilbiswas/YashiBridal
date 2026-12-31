@@ -136,3 +136,21 @@ export async function updateSegment(
 
   return seg;
 }
+
+export async function deleteSegment(
+  id: string,
+  actor: { id: string; email: string }
+) {
+  const deleted = await prisma.contactSegment.delete({ where: { id } });
+
+  await recordAuditLog({
+    actorUserId: actor.id,
+    actorEmail: actor.email,
+    action: "SEGMENT_DELETED",
+    resourceType: "ContactSegment",
+    resourceId: id,
+    metadata: { name: deleted.name },
+  });
+
+  return { deleted: true };
+}

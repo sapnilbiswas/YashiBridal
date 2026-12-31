@@ -1,11 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   archiveContact,
+  getContactDetail,
   updateContact,
   updateContactConsentAdmin,
 } from "@repo/services";
 import { ConsentStatus } from "@repo/database";
 import { withAdminApiAuth } from "@/lib/admin-auth";
+
+export async function GET(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  return withAdminApiAuth(req.headers, ["CAMPAIGN_MANAGER", "ANALYST"], async () => {
+    const { id } = await params;
+    const item = await getContactDetail(id);
+    if (!item) {
+      return NextResponse.json(
+        { error: { code: "NOT_FOUND", message: "Contact not found" } },
+        { status: 404 }
+      );
+    }
+    return NextResponse.json({ item });
+  });
+}
 
 export async function PATCH(
   req: NextRequest,
