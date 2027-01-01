@@ -16,7 +16,7 @@ import {
 
 const isBuildPhase = () => process.env.NEXT_PHASE === "phase-production-build";
 
-async function withBuildFallback<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
+export async function withBuildFallback<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
   try {
     return await fn();
   } catch (err) {
