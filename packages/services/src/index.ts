@@ -13,3 +13,4 @@ export * from "./message.service";
 export * from "./analytics.service";
 export * from "./search.service";
 export * from "./search-sync.service";
+export * from "./infrastructure.service";

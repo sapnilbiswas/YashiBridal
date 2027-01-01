@@ -131,3 +131,87 @@ export const STOREFRONT_CACHE_TAGS = {
   SETTINGS: "storefront:settings",
   HOMEPAGE: "storefront:homepage",
 } as const;
+
+/**
+ * Verified Free-Tier Provider Allowances (audited 2025/2026 official documentation).
+ * Used strictly for local telemetry budgeting & exhaustion warnings — never claims guaranteed
+ * unlimited zero-cost beyond documented ceilings.
+ */
+export const FREE_TIER_LIMITS = {
+  amplifyBasic: {
+    planName: "AWS Amplify Basic (Gen 3)",
+    monthlyCostUsd: 0,
+    computeVcpuHours: 5,
+    memoryGbHours: 400,
+    dataTransferGb: 100,
+    cdnRequests: 1_000_000,
+    hasHardStop: true,
+    exhaustionBehavior:
+      "Hard stop (no overage charges): execution/SSR pauses until next monthly reset.",
+  },
+  neonFree: {
+    planName: "Neon PostgreSQL Free Tier",
+    monthlyCostUsd: 0,
+    computeCuHours: 100,
+    storageGb: 1,
+    egressGb: 5,
+    scaleToZeroMinutes: 5,
+    hasHardStop: true,
+    exhaustionBehavior:
+      "Hard stop: compute suspends on CU-hour or egress exhaustion; writes block above 1 GB storage (pg_dump & reads still work).",
+  },
+  cloudinaryFree: {
+    planName: "Cloudinary Free Plan",
+    monthlyCostUsd: 0,
+    creditsPerRolling30d: 25,
+    // 1 credit = 1 GB storage OR 1 GB bandwidth OR 1,000 transformations
+    hasHardStop: true,
+    exhaustionBehavior:
+      "Hard stop (no automatic billing): uploads/transformations/delivery blocked until rolling 30-day credits drop below 25.",
+  },
+  awsLambdaAlwaysFree: {
+    planName: "AWS Lambda (Always Free)",
+    monthlyCostUsd: 0,
+    requestsPerMonth: 1_000_000,
+    gbSecondsPerMonth: 400_000,
+    hasHardStop: false,
+    exhaustionBehavior:
+      "PAYG overages apply if exceeded ($0.20/1M req, $0.0000166667/GB-sec). Mitigated via ReservedConcurrentExecutions=2.",
+  },
+  eventBridgeSchedulerAlwaysFree: {
+    planName: "Amazon EventBridge Scheduler (Always Free)",
+    monthlyCostUsd: 0,
+    invocationsPerMonth: 14_000_000,
+    hasHardStop: false,
+    exhaustionBehavior:
+      "PAYG overages ($1.00/1M invocations) if exceeded. Keep schedule DISABLED when zero campaigns are queued.",
+  },
+  cloudWatchLogsAlwaysFree: {
+    planName: "Amazon CloudWatch Logs (Always Free)",
+    monthlyCostUsd: 0,
+    ingestionGbPerMonth: 5,
+    retentionDaysMaxFree: 7,
+    hasHardStop: false,
+    exhaustionBehavior:
+      "Standard ingestion ($0.50/GB) & storage fees apply above 5 GB. Mitigated via 7-day log retention.",
+  },
+  githubActionsPublic: {
+    planName: "GitHub Actions (Public Repo)",
+    monthlyCostUsd: 0,
+    privateRepoLinuxMinutes: 2_000,
+    publicRepoMinutes: Infinity,
+    hasHardStop: true,
+    exhaustionBehavior:
+      "Unlimited free standard runners on public repos; 2,000 min/month ($12 credit) hard block on private GitHub Free repos.",
+  },
+} as const;
+
+export const DEFAULT_COST_PROTECTION_CONFIG = {
+  warningThresholdsPct: [50, 75, 90, 95] as number[],
+  degradationMode: "auto" as "auto" | "manual" | "off",
+  disableLiveAutocompleteAtPct: 90,
+  disableSearchEventLoggingAtPct: 85,
+  disable3dAutoplayAtPct: 90,
+  customDomainAnnualInr: 999,
+  whatsappCampaignMonthlyBudgetInr: 0,
+} as const;

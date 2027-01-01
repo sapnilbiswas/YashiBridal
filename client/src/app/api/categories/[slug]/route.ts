@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getPublicCategoryBySlug, listPublicProducts } from "@repo/services";
+import { discoverProducts, getPublicCategoryBySlug } from "@/lib/storefront";
 
 export async function GET(
   _req: Request,
@@ -13,6 +13,9 @@ export async function GET(
       { status: 404 }
     );
   }
-  const products = await listPublicProducts({ category: slug });
-  return NextResponse.json({ category, ...products });
+  const products = await discoverProducts({ category: slug });
+  return NextResponse.json(
+    { category, ...products },
+    { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" } }
+  );
 }

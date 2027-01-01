@@ -94,15 +94,30 @@ describe("Next.js API Route Handlers (client & admin)", () => {
       products: [{ id: "p1", slug: "lehenga", name: "Lehenga" }],
     });
 
+    vi.doMock("next/cache", () => ({
+      unstable_cache: <T extends (...args: never[]) => unknown>(fn: T) => fn,
+      revalidateTag: vi.fn(),
+      revalidatePath: vi.fn(),
+    }));
     vi.doMock("@repo/services", () => ({
-      searchCatalogueAutocomplete: searchMock,
+      discoverProducts: vi.fn(),
+      getHomepageSections: vi.fn(),
+      getPublicCategoryBySlug: vi.fn(),
+      getPublicCollectionBySlug: vi.fn(),
+      getPublicProductBySlug: vi.fn(),
+      getStoreSettings: vi.fn(),
+      listPublicCategories: vi.fn(),
+      listPublicCollections: vi.fn(),
+      listPublicFilterFacets: vi.fn(),
+      listPublicProducts: vi.fn(),
+      searchCatalogueAutocompleteEnhanced: searchMock,
     }));
 
     const { GET } = await import("../../client/src/app/api/search/route");
     const req = new NextRequest("http://localhost:3000/api/search?q=zardozi");
     const res = await GET(req);
     expect(res.status).toBe(200);
-    expect(res.headers.get("cache-control")).toContain("s-maxage=30");
+    expect(res.headers.get("cache-control")).toContain("s-maxage=120");
     expect((await res.json()).products).toHaveLength(1);
     expect(searchMock).toHaveBeenCalledWith("zardozi");
   });

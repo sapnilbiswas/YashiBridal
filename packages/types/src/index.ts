@@ -153,4 +153,105 @@ export interface PromotionalBannerConfig {
   imageUrl?: string;
 }
 
+export type UsageMetricSource =
+  | "provider_reported"
+  | "database_measured"
+  | "local_estimate"
+  | "unconfigured";
+
+export type UsageAlertSeverity = "ok" | "info_50" | "warn_75" | "high_90" | "critical_95";
+
+export interface CostProtectionConfig {
+  warningThresholdsPct: number[];
+  degradationMode: "auto" | "manual" | "off";
+  disableLiveAutocompleteAtPct: number;
+  disableSearchEventLoggingAtPct: number;
+  disable3dAutoplayAtPct: number;
+  customDomainAnnualInr: number;
+  whatsappCampaignMonthlyBudgetInr: number;
+}
+
+export interface ServiceUsageMeter {
+  key: string;
+  label: string;
+  used: number;
+  limit: number;
+  unit: string;
+  percentUsed: number;
+  source: UsageMetricSource;
+  alertLevel: UsageAlertSeverity;
+  note?: string;
+}
+
+export interface ServiceUsageReport {
+  id:
+    | "amplify"
+    | "neon"
+    | "cloudinary"
+    | "lambda"
+    | "eventbridge"
+    | "cloudwatch"
+    | "github";
+  name: string;
+  planName: string;
+  sourceSummary: UsageMetricSource;
+  hasHardStop: boolean;
+  exhaustionBehavior: string;
+  estimatedMonthlyCostUsd: number;
+  estimatedMonthlyCostInr: number;
+  meters: ServiceUsageMeter[];
+  configHint?: string;
+}
+
+export interface TrafficBenchmarkScenario {
+  monthlyVisitors: number;
+  catalogProducts: number;
+  amplifyVcpuHours: number;
+  amplifyBandwidthGb: number;
+  amplifyCdnRequests: number;
+  neonCuHours: number;
+  neonStorageMb: number;
+  cloudinaryCredits: number;
+  lambdaGbSeconds: number;
+  firstBottleneck: string;
+  fitsZeroCostFreeTier: boolean;
+  estimatedInfraUsd: number;
+  externalWhatsAppCampaignInr: number;
+  externalDomainAmortizedInr: number;
+}
+
+export interface InfrastructureAlertItem {
+  id: string;
+  serviceId: ServiceUsageReport["id"];
+  serviceName: string;
+  meterLabel: string;
+  thresholdPct: number;
+  currentPct: number;
+  severity: UsageAlertSeverity;
+  source: UsageMetricSource;
+  message: string;
+}
+
+export interface InfrastructureUsageOverview {
+  generatedAt: string;
+  currencyNote: string;
+  estimatedTotalInfraCostUsd: number;
+  estimatedTotalInfraCostInr: number;
+  externalCosts: {
+    customDomainAnnualInr: number;
+    last30dCampaignMetaSpendInr: number;
+    whatsappRatePerMarketingMsgInr: number;
+    note: string;
+  };
+  config: CostProtectionConfig;
+  activeAlerts: InfrastructureAlertItem[];
+  services: ServiceUsageReport[];
+  benchmarks: TrafficBenchmarkScenario[];
+  databaseBreakdown: {
+    totalBytes: number;
+    totalMb: number;
+    tables: Array<{ tableName: string; totalBytes: number; approxRows: number }>;
+  };
+}
+
 export * from "./search";

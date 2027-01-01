@@ -73,6 +73,13 @@ export default defineConfig({
         ),
       },
       {
+        find: "@repo/integrations/usage-apis",
+        replacement: path.resolve(
+          rootDir,
+          "packages/integrations/src/usage-apis.ts"
+        ),
+      },
+      {
         find: "@repo/integrations",
         replacement: path.resolve(rootDir, "packages/integrations/src/index.ts"),
       },

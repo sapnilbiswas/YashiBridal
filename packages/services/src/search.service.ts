@@ -958,6 +958,78 @@ async function loadRuntimeColorAndSynonymTables() {
   return { colorDefsMap, runtimeSynonyms };
 }
 
+async function queryPostgresFtsBoosts(queryText: string): Promise<Map<string, number>> {
+  const boosts = new Map<string, number>();
+  const trimmed = queryText.trim();
+  if (!trimmed || typeof prisma.$queryRaw !== "function") {
+    return boosts;
+  }
+
+  try {
+    const rows = await prisma.$queryRaw<Array<{ id: string; fts_score: number }>>`
+      SELECT
+        p.id,
+        (
+          COALESCE(
+            ts_rank_cd(
+              yashi_product_fts_doc(
+                p."name",
+                p."slug",
+                p."shortDescription",
+                p."fullDescription",
+                p."primaryShade",
+                p."primaryColorFamily",
+                p."silhouette",
+                p."fabrics",
+                p."embroideryTechniques",
+                p."occasions",
+                p."styles",
+                p."motifs"
+              ),
+              websearch_to_tsquery('simple', ${trimmed})
+            ),
+            0
+          ) * 60.0
+          + GREATEST(
+            COALESCE(similarity(p."name", ${trimmed}), 0),
+            COALESCE(similarity(COALESCE(p."primaryShade", ''), ${trimmed}), 0)
+          ) * 35.0
+        ) AS fts_score
+      FROM "Product" p
+      WHERE p."isActive" = true
+        AND p."isArchived" = false
+        AND (
+          yashi_product_fts_doc(
+            p."name",
+            p."slug",
+            p."shortDescription",
+            p."fullDescription",
+            p."primaryShade",
+            p."primaryColorFamily",
+            p."silhouette",
+            p."fabrics",
+            p."embroideryTechniques",
+            p."occasions",
+            p."styles",
+            p."motifs"
+          ) @@ websearch_to_tsquery('simple', ${trimmed})
+          OR p."name" % ${trimmed}
+          OR COALESCE(p."primaryShade", '') % ${trimmed}
+        )
+      ORDER BY fts_score DESC
+      LIMIT 120
+    `;
+    for (const r of rows) {
+      if (r?.id && Number.isFinite(Number(r.fts_score))) {
+        boosts.set(r.id, Number(r.fts_score));
+      }
+    }
+  } catch {
+    // Graceful no-op in mocked test environments or if pg_trgm/FTS function is absent
+  }
+  return boosts;
+}
+
 export async function discoverProducts(
   rawQuery: Record<string, unknown>,
   overrideEsClient?: Client | null
@@ -971,7 +1043,7 @@ export async function discoverProducts(
   const effectiveMinPrice = filters.minPricePaise ?? parsedIntent.minPricePaise;
   const effectiveMaxPrice = filters.maxPricePaise ?? parsedIntent.maxPricePaise;
 
-  // Attempt primary Elasticsearch query if configured & reachable
+  // Attempt primary Elasticsearch query if configured & reachable; otherwise use zero-cost PostgreSQL FTS + pg_trgm
   const esClient =
     overrideEsClient !== undefined
       ? overrideEsClient
@@ -1033,8 +1105,8 @@ export async function discoverProducts(
     }
   }
 
-  // Load active catalog candidates for PostgreSQL fallback, hydration, dynamic facets & spelling suggestions
-  const [allActiveProducts, activeCategories] = await Promise.all([
+  // Load active catalog candidates + Postgres GIN FTS/pg_trgm rank signals in parallel
+  const [allActiveProducts, activeCategories, pgFtsBoosts] = await Promise.all([
     prisma.product.findMany({
       where: {
         isActive: true,
@@ -1058,6 +1130,9 @@ export async function discoverProducts(
           })
         ).catch(() => [])
       : Promise.resolve([]),
+    usedEngine === "postgres_fallback" && queryText
+      ? queryPostgresFtsBoosts(queryText)
+      : Promise.resolve(new Map<string, number>()),
   ]);
 
   const enrichedAll = allActiveProducts.map((product) => ({
@@ -1068,7 +1143,7 @@ export async function discoverProducts(
   let pagedItems: SearchableProductRecord[];
   let total: number;
 
-  // Score products cleanly for text/NLP search (used for fallback & vocabulary spelling hints)
+  // Score products cleanly for text/NLP search + PostgreSQL GIN FTS/pg_trgm signals
   const queryScoredEntries = queryText
     ? enrichedAll
         .map((entry) => {
@@ -1078,7 +1153,8 @@ export async function discoverProducts(
             parsedIntent,
             relatedClusters
           );
-          return { ...entry, score: scored.score };
+          const ftsBoost = pgFtsBoosts.get(entry.product.id) ?? 0;
+          return { ...entry, score: scored.score + ftsBoost };
         })
         .filter((entry) => entry.score > 0)
     : enrichedAll.map((entry) => ({

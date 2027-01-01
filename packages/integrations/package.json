@@ -10,7 +10,8 @@
     "./cloudinary": "./src/cloudinary.ts",
     "./whatsapp": "./src/whatsapp.ts",
     "./revalidation": "./src/revalidation.ts",
-    "./elasticsearch": "./src/elasticsearch.ts"
+    "./elasticsearch": "./src/elasticsearch.ts",
+    "./usage-apis": "./src/usage-apis.ts"
   },
   "dependencies": {
     "@elastic/elasticsearch": "^9.6.1",

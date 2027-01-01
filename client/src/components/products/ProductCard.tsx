@@ -42,7 +42,10 @@ export function ProductCard({
 
   const currentImg = gallery[imgIdx] ?? gallery[0]!;
   const hasVideo = product.images.some((m) => isVideoMedia(m.secureUrl, m.format));
+  const imageSrc400 = buildCloudinaryUrl(currentImg.secureUrl, 400, "4:5");
   const imageSrc = buildCloudinaryUrl(currentImg.secureUrl, 800, "4:5");
+  const imageSrcSet =
+    imageSrc400 !== imageSrc ? `${imageSrc400} 400w, ${imageSrc} 800w` : undefined;
 
   useEffect(() => {
     if (imgRef.current?.complete && imgRef.current.naturalWidth > 0) {
@@ -87,8 +90,13 @@ export function ProductCard({
         <img
           ref={imgRef}
           src={imageSrc}
+          srcSet={imageSrcSet}
+          sizes={imageSrcSet ? "(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 320px" : undefined}
+          width={800}
+          height={1000}
           alt={currentImg.altText || product.name}
           loading={eager ? "eager" : "lazy"}
+          decoding="async"
           onLoad={() => setImgLoaded(true)}
           onError={() => setImgLoaded(true)}
           className={`w-full h-full object-cover transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:scale-[1.03] ${
