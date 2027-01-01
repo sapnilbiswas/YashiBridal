@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { discoverProducts } from "@repo/services";
+import { discoverProducts } from "@/lib/storefront";
 
 export async function GET(req: NextRequest) {
   try {
@@ -10,7 +10,7 @@ export async function GET(req: NextRequest) {
     }
     const data = await discoverProducts(query);
     return NextResponse.json(data, {
-      headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" },
+      headers: { "Cache-Control": "public, s-maxage=180, stale-while-revalidate=600" },
     });
   } catch (err) {
     return NextResponse.json(

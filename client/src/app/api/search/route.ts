@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   discoverProducts,
-  searchCatalogueAutocomplete,
-} from "@repo/services";
+  searchCatalogueAutocompleteEnhanced,
+} from "@/lib/storefront";
 
 export async function GET(req: NextRequest) {
   try {
@@ -19,15 +19,15 @@ export async function GET(req: NextRequest) {
       const discovery = await discoverProducts(query);
       return NextResponse.json(discovery, {
         headers: {
-          "Cache-Control": "public, s-maxage=30, stale-while-revalidate=120",
+          "Cache-Control": "public, s-maxage=120, stale-while-revalidate=300",
         },
       });
     }
 
-    const results = await searchCatalogueAutocomplete(q);
+    const results = await searchCatalogueAutocompleteEnhanced(q);
     return NextResponse.json(results, {
       headers: {
-        "Cache-Control": "public, s-maxage=30, stale-while-revalidate=120",
+        "Cache-Control": "public, s-maxage=120, stale-while-revalidate=300",
       },
     });
   } catch (err) {

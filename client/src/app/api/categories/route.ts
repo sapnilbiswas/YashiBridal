@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
-import { listPublicCategories } from "@repo/services";
+import { getCachedCategories } from "@/lib/storefront";
 
 export async function GET() {
-  const categories = await listPublicCategories();
-  return NextResponse.json({ items: categories });
+  const categories = await getCachedCategories();
+  return NextResponse.json(
+    { items: categories },
+    { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" } }
+  );
 }

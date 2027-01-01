@@ -145,12 +145,21 @@ export function HeroSection({
           <div className="relative aspect-[4/5] w-full max-w-md mx-auto lg:max-w-none overflow-hidden bg-[#2C1810] shadow-2xl border border-[#E7E1D8] group yb-hero-media">
             {slideList.map((slide, idx) => {
               const isCurrent = idx === activeSlide;
+              const hero800 = buildCloudinaryUrl(slide.imageUrl, 800, "4:5");
+              const hero1200 = buildCloudinaryUrl(slide.imageUrl, 1200, "4:5");
+              const heroSrcSet =
+                hero800 !== hero1200 ? `${hero800} 800w, ${hero1200} 1200w` : undefined;
               return (
                 <img
                   key={`${idx}-${slide.imageUrl}`}
-                  src={buildCloudinaryUrl(slide.imageUrl, 1200, "4:5")}
+                  src={hero1200}
+                  srcSet={heroSrcSet}
+                  sizes={heroSrcSet ? "(max-width: 1024px) 92vw, 520px" : undefined}
+                  width={800}
+                  height={1000}
                   alt={`${brandName} — ${slide.title}`}
-                  loading="eager"
+                  loading={idx === 0 ? "eager" : "lazy"}
+                  decoding="async"
                   fetchPriority={idx === 0 ? "high" : "auto"}
                   aria-hidden={!isCurrent}
                   className={`absolute inset-0 w-full h-full object-cover transition-all duration-700 ease-out ${

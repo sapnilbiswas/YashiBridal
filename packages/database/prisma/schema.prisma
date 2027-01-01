@@ -640,6 +640,7 @@ model StoreSettings {
   businessHours           String
   socialLinks             Json     @default("{}")
   promotionalBanner       Json     @default("{}")
+  costProtectionConfig    Json     @default("{}")
   defaultEnquiryTemplate  String
   aboutContent            String
   privacyNoticeContent    String

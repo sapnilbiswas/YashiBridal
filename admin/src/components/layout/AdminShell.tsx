@@ -24,6 +24,7 @@ import {
   Settings,
   UserCog,
   ScrollText,
+  Gauge,
   LogOut,
   Menu,
   X,
@@ -101,6 +102,7 @@ const NAV_GROUPS: NavGroupConfig[] = [
     label: "Administration",
     items: [
       { href: "/settings", label: "Settings", icon: Settings },
+      { href: "/infrastructure", label: "Infrastructure & cost", icon: Gauge },
       { href: "/users", label: "User management", icon: UserCog },
       { href: "/audit-logs", label: "Audit logs", icon: ScrollText },
     ],

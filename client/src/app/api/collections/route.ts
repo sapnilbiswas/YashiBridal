@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
-import { listPublicCollections } from "@repo/services";
+import { getCachedCollections } from "@/lib/storefront";
 
 export async function GET() {
-  const collections = await listPublicCollections(false);
-  return NextResponse.json({ items: collections });
+  const collections = await getCachedCollections(false);
+  return NextResponse.json(
+    { items: collections },
+    { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=600" } }
+  );
 }
