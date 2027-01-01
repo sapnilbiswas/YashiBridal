@@ -7,18 +7,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
   const [products, categories, collections] = await Promise.all([
-    prisma.product.findMany({
-      where: { isActive: true, isArchived: false },
-      select: { slug: true, updatedAt: true },
-    }),
-    prisma.category.findMany({
-      where: { isActive: true, isArchived: false },
-      select: { slug: true, updatedAt: true },
-    }),
-    prisma.collection.findMany({
-      where: { isActive: true, isArchived: false },
-      select: { slug: true, updatedAt: true },
-    }),
+    prisma.product
+      .findMany({
+        where: { isActive: true, isArchived: false },
+        select: { slug: true, updatedAt: true },
+      })
+      .catch(() => []),
+    prisma.category
+      .findMany({
+        where: { isActive: true, isArchived: false },
+        select: { slug: true, updatedAt: true },
+      })
+      .catch(() => []),
+    prisma.collection
+      .findMany({
+        where: { isActive: true, isArchived: false },
+        select: { slug: true, updatedAt: true },
+      })
+      .catch(() => []),
   ]);
 
   const staticRoutes: MetadataRoute.Sitemap = [
