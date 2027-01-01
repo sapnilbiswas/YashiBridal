@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { prisma } from "@repo/database";
+import { withBuildFallback } from "@/lib/storefront";
 
 export const revalidate = 3600;
 
@@ -7,18 +8,30 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
   const [products, categories, collections] = await Promise.all([
-    prisma.product.findMany({
-      where: { isActive: true, isArchived: false },
-      select: { slug: true, updatedAt: true },
-    }),
-    prisma.category.findMany({
-      where: { isActive: true, isArchived: false },
-      select: { slug: true, updatedAt: true },
-    }),
-    prisma.collection.findMany({
-      where: { isActive: true, isArchived: false },
-      select: { slug: true, updatedAt: true },
-    }),
+    withBuildFallback(
+      () =>
+        prisma.product.findMany({
+          where: { isActive: true, isArchived: false },
+          select: { slug: true, updatedAt: true },
+        }),
+      []
+    ),
+    withBuildFallback(
+      () =>
+        prisma.category.findMany({
+          where: { isActive: true, isArchived: false },
+          select: { slug: true, updatedAt: true },
+        }),
+      []
+    ),
+    withBuildFallback(
+      () =>
+        prisma.collection.findMany({
+          where: { isActive: true, isArchived: false },
+          select: { slug: true, updatedAt: true },
+        }),
+      []
+    ),
   ]);
 
   const staticRoutes: MetadataRoute.Sitemap = [

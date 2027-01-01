@@ -35,17 +35,27 @@ jobs:
           node-version: "22"
           cache: "pnpm"
 
+      - name: Install native PostgreSQL 16 (no Docker)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql postgresql-client
+          sudo systemctl start postgresql
+          sudo -u postgres psql -c "ALTER USER postgres WITH PASSWORD 'ci_postgres_pass';"
+          sudo -u postgres createdb yashibridal_ci
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Generate Prisma client
+      - name: Generate Prisma client & migrate CI DB
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/yashibridal_ci
-        run: pnpm db:generate
+          DATABASE_URL: postgresql://postgres:ci_postgres_pass@localhost:5432/yashibridal_ci
+        run: |
+          pnpm db:generate
+          pnpm --filter @repo/database exec prisma migrate deploy
 
       - name: Lint, Typecheck & Client Unit Tests
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/yashibridal_ci
+          DATABASE_URL: postgresql://postgres:ci_postgres_pass@localhost:5432/yashibridal_ci
         run: |
           pnpm --filter @repo/client lint
           pnpm --filter @repo/client typecheck
@@ -53,7 +63,7 @@ jobs:
 
       - name: Verify independent Amplify client production build
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/yashibridal_ci
+          DATABASE_URL: postgresql://postgres:ci_postgres_pass@localhost:5432/yashibridal_ci
           NEXT_PUBLIC_APP_URL: https://www.example.com
         run: pnpm build:client
 

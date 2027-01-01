@@ -1,5 +1,5 @@
 import { unstable_cache } from "next/cache";
-import { STOREFRONT_CACHE_TAGS } from "@repo/config";
+import { DEFAULT_STORE_SETTINGS, STOREFRONT_CACHE_TAGS } from "@repo/config";
 import {
   discoverProducts as rawDiscoverProducts,
   getHomepageSections,
@@ -13,6 +13,55 @@ import {
   listPublicProducts as rawListPublicProducts,
   searchCatalogueAutocompleteEnhanced as rawSearchAutocompleteEnhanced,
 } from "@repo/services";
+
+const isBuildPhase = () => process.env.NEXT_PHASE === "phase-production-build";
+
+export async function withBuildFallback<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await fn();
+  } catch (err) {
+    if (isBuildPhase()) return fallback;
+    throw err;
+  }
+}
+
+const BUILD_FALLBACK_SETTINGS = {
+  id: "default",
+  brandName: DEFAULT_STORE_SETTINGS.brandName,
+  brandTagline: DEFAULT_STORE_SETTINGS.brandTagline,
+  logoUrl: null as string | null,
+  faviconUrl: null as string | null,
+  primaryColor: DEFAULT_STORE_SETTINGS.primaryColor,
+  accentColor: DEFAULT_STORE_SETTINGS.accentColor,
+  announcementBarText: DEFAULT_STORE_SETTINGS.announcementBarText,
+  announcementBarEnabled: DEFAULT_STORE_SETTINGS.announcementBarEnabled,
+  heroHeadline: DEFAULT_STORE_SETTINGS.heroHeadline,
+  heroDescription: DEFAULT_STORE_SETTINGS.heroDescription,
+  heroImageUrl: null as string | null,
+  heroModelUrl: null as string | null,
+  heroCtaLabel: DEFAULT_STORE_SETTINGS.heroCtaLabel,
+  heroSecondaryCtaLabel: DEFAULT_STORE_SETTINGS.heroSecondaryCtaLabel,
+  whatsappEnquiryNumber: DEFAULT_STORE_SETTINGS.whatsappEnquiryNumber,
+  businessPhone: DEFAULT_STORE_SETTINGS.businessPhone,
+  businessEmail: DEFAULT_STORE_SETTINGS.businessEmail,
+  businessAddress: DEFAULT_STORE_SETTINGS.businessAddress,
+  businessHours: DEFAULT_STORE_SETTINGS.businessHours,
+  socialLinks: {},
+  promotionalBanner: { enabled: false, title: "" },
+  costProtectionConfig: {},
+  defaultEnquiryTemplate: DEFAULT_STORE_SETTINGS.defaultEnquiryTemplate,
+  aboutContent: DEFAULT_STORE_SETTINGS.aboutContent,
+  privacyNoticeContent: DEFAULT_STORE_SETTINGS.privacyNoticeContent,
+  campaignTimezone: DEFAULT_STORE_SETTINGS.campaignTimezone,
+  campaignConcurrency: DEFAULT_STORE_SETTINGS.campaignConcurrency,
+  campaignDailyBudgetPaise: DEFAULT_STORE_SETTINGS.campaignDailyBudgetPaise,
+  campaignMaxBudgetPaise: DEFAULT_STORE_SETTINGS.campaignMaxBudgetPaise,
+  campaignMaxRecipients: DEFAULT_STORE_SETTINGS.campaignMaxRecipients,
+  analyticsRetentionDays: DEFAULT_STORE_SETTINGS.analyticsRetentionDays,
+  messageRetentionDays: DEFAULT_STORE_SETTINGS.messageRetentionDays,
+  subscriptionEnabled: DEFAULT_STORE_SETTINGS.subscriptionEnabled,
+  updatedAt: new Date(0),
+} satisfies Awaited<ReturnType<typeof getStoreSettings>>;
 
 export function searchParamsToQueryRecord(
   resolved: Record<string, string | string[] | undefined>
@@ -39,43 +88,110 @@ function stableQueryKey(queryRecord: Record<string, unknown>): string {
 }
 
 export const getCachedStoreSettings = unstable_cache(
-  async () => getStoreSettings(),
+  async () => withBuildFallback(() => getStoreSettings(), BUILD_FALLBACK_SETTINGS),
   ["store-settings-v2"],
   { revalidate: 60, tags: [STOREFRONT_CACHE_TAGS.SETTINGS] }
 );
 
 export const getCachedHomepageSections = unstable_cache(
-  async () => getHomepageSections(),
+  async () => withBuildFallback(() => getHomepageSections(), []),
   ["homepage-sections"],
   { revalidate: 300, tags: [STOREFRONT_CACHE_TAGS.HOMEPAGE] }
 );
 
 export const getCachedCategories = unstable_cache(
-  async () => listPublicCategories(),
+  async () => withBuildFallback(() => listPublicCategories(), []),
   ["public-categories"],
   { revalidate: 300, tags: [STOREFRONT_CACHE_TAGS.CATEGORIES] }
 );
 
 export const getCachedCollections = unstable_cache(
-  async (featuredOnly = false) => listPublicCollections(featuredOnly),
+  async (featuredOnly = false) =>
+    withBuildFallback(() => listPublicCollections(featuredOnly), []),
   ["public-collections"],
   { revalidate: 300, tags: [STOREFRONT_CACHE_TAGS.COLLECTIONS] }
 );
 
+const BUILD_FALLBACK_DISCOVERY_RESULT = {
+  items: [],
+  total: 0,
+  page: 1,
+  pageSize: 20,
+  totalPages: 1,
+  engine: "postgres_fallback" as const,
+  latencyMs: 0,
+  parsedIntent: {
+    rawQuery: "",
+    normalizedQuery: "",
+    textTokens: [],
+    extractedColorFamilies: [],
+    extractedShades: [],
+    extractedFabrics: [],
+    extractedEmbroidery: [],
+    extractedOccasions: [],
+    extractedStyles: [],
+    extractedMotifs: [],
+    extractedEmbellishmentLevels: [],
+    extractedCategorySlugs: [],
+    expandedTerms: [],
+    residualTokens: [],
+    extractedPaletteTones: [],
+    highlights: [],
+  },
+  didYouMean: null,
+  relatedCategories: [],
+  facets: {
+    categories: [],
+    collections: [],
+    colorFamilies: [],
+    shades: [],
+    fabrics: [],
+    embroidery: [],
+    occasions: [],
+    styles: [],
+    motifs: [],
+    embellishmentLevels: [],
+    sizes: [],
+    customizationOptions: [],
+    priceRanges: [],
+    featuredCount: 0,
+    newArrivalsCount: 0,
+    discountedCount: 0,
+    minPricePaise: 0,
+    maxPricePaise: 0,
+  },
+};
+
 export const getCachedFeaturedProducts = unstable_cache(
-  async () => rawDiscoverProducts({ featured: "true", sort: "featured", page: 1, pageSize: 20 }),
+  async () =>
+    withBuildFallback(
+      () => rawDiscoverProducts({ featured: "true", sort: "featured", page: 1, pageSize: 20 }),
+      BUILD_FALLBACK_DISCOVERY_RESULT
+    ),
   ["featured-products"],
   { revalidate: 300, tags: [STOREFRONT_CACHE_TAGS.PRODUCTS] }
 );
 
 export const getCachedNewestProducts = unstable_cache(
-  async () => rawDiscoverProducts({ sort: "newest", page: 1, pageSize: 12 }),
+  async () =>
+    withBuildFallback(
+      () => rawDiscoverProducts({ sort: "newest", page: 1, pageSize: 12 }),
+      { ...BUILD_FALLBACK_DISCOVERY_RESULT, pageSize: 12 }
+    ),
   ["newest-products"],
   { revalidate: 300, tags: [STOREFRONT_CACHE_TAGS.PRODUCTS] }
 );
 
 export const getCachedFilterFacets = unstable_cache(
-  async () => listPublicFilterFacets(),
+  async () =>
+    withBuildFallback(() => listPublicFilterFacets(), {
+      colors: [],
+      fabrics: [],
+      crafts: [],
+      minPricePaise: 0,
+      maxPricePaise: 0,
+      discoveryFacets: BUILD_FALLBACK_DISCOVERY_RESULT.facets,
+    }),
   ["public-filter-facets-v3"],
   { revalidate: 300, tags: [STOREFRONT_CACHE_TAGS.PRODUCTS] }
 );
