@@ -28,6 +28,7 @@ interface WhatsAppOrderButtonProps {
   introTemplate?: string;
   mode?: "order" | "question";
   showPhotoActions?: boolean;
+  onlyPhotoActions?: boolean;
   className?: string;
 }
 
@@ -49,6 +50,7 @@ export function WhatsAppOrderButton({
   introTemplate,
   mode = "order",
   showPhotoActions = false,
+  onlyPhotoActions = false,
   className = "",
 }: WhatsAppOrderButtonProps) {
   const [photoFeedback, setPhotoFeedback] = useState<string>("");
@@ -150,16 +152,18 @@ export function WhatsAppOrderButton({
 
   return (
     <div className="space-y-2">
-      <a
-        href={href}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={handleOrderOrQuestionClick}
-        className={`inline-flex items-center justify-center gap-2.5 font-medium transition-[transform,opacity,background-color] duration-150 ease-out active:scale-[0.98] ${className}`}
-      >
-        <MessageCircle className="w-4 h-4 shrink-0" />
-        <span>{mode === "order" ? "Order on WhatsApp" : "Ask a Question"}</span>
-      </a>
+      {!onlyPhotoActions ? (
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={handleOrderOrQuestionClick}
+          className={`inline-flex items-center justify-center gap-2.5 font-medium transition-[transform,opacity,background-color] duration-150 ease-out active:scale-[0.98] ${className}`}
+        >
+          <MessageCircle className="w-4 h-4 shrink-0" />
+          <span>{mode === "order" ? "Order on WhatsApp" : "Ask a Question"}</span>
+        </a>
+      ) : null}
 
       {showPhotoActions && sharePhotoUrl ? (
         <div className="flex flex-wrap items-center gap-2">

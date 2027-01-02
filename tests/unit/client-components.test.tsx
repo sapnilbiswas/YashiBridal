@@ -383,10 +383,11 @@ describe("Client UI Components: ProductDetailView option pricing & photo sync", 
     // Select option 2 (Deep Maroon)
     fireEvent.click(screen.getByRole("button", { name: /Deep Maroon — Bespoke Sizing/i }));
 
-    // Gallery main image switches to maroon image & reference code updates
-    const maroonImgs = screen.getAllByRole("img", { name: "Deep Maroon Lehenga" }) as HTMLImageElement[];
-    expect(maroonImgs[0]!.src).toContain("w_1200,h_1500,c_fill,g_auto");
-    expect(maroonImgs[0]!.src).toContain("maroon.jpg");
+    // Gallery main image preserves aspect ratio via w_800,c_limit (uncropped object-contain) & switches photo + SKU
+    const maroonImg = screen.getByRole("img", { name: "Deep Maroon Lehenga" }) as HTMLImageElement;
+    expect(maroonImg.src).toContain("w_800,c_limit");
+    expect(maroonImg.src).toContain("maroon.jpg");
+    expect(maroonImg.className).toContain("object-contain");
     expect(screen.getByText(/YB-BL-001-MAROON/)).toBeInTheDocument();
 
     // Increment requested quantity -> 2 -> indicative total ₹2,98,000
@@ -400,6 +401,58 @@ describe("Client UI Components: ProductDetailView option pricing & photo sync", 
     expect(msg).toContain("Indicative Total: ₹2,98,000");
     expect(msg).toContain("Product Photo:");
     expect(msg).toContain("maroon.jpg");
+  });
+
+  it("opens fullscreen lightbox with on-demand w_1200 image, 1x-4x zoom controls, keyboard navigation, and Esc close, plus factual accordions", async () => {
+    render(
+      <ProductDetailView
+        product={{
+          ...detailProduct,
+          primaryShade: "Sindoori Crimson",
+          primaryColorHex: "#9E1B32",
+          secondaryShade: "Antique Gold",
+          secondaryColorHex: "#D4A373",
+          isDualTone: true,
+          fabrics: ["Raw Silk", "Organza"],
+          embroideryTechniques: ["Zardozi", "Resham"],
+          occasions: ["Wedding"],
+        }}
+        related={[]}
+        whatsappNumber="+919800000000"
+        defaultEnquiryTemplate="Hello! I am interested."
+      />
+    );
+
+    // Factual accordions open cleanly
+    const fabricToggle = screen.getByRole("button", { name: /Fabric & Materials/i });
+    fireEvent.click(fabricToggle);
+    expect(screen.getByText("Raw Silk")).toBeInTheDocument();
+    expect(screen.getByText("Organza")).toBeInTheDocument();
+
+    // Initial stage does not preload w_1200 lightbox images
+    expect(document.body.innerHTML).not.toContain("w_1200,c_limit");
+
+    // Open Fullscreen Viewer
+    fireEvent.click(screen.getByRole("button", { name: /Open fullscreen image viewer/i }));
+
+    const dialog = await screen.findByRole("dialog", {
+      name: /Maharani Crimson Zardozi Lehenga fullscreen gallery viewer/i,
+    });
+    expect(dialog).toBeInTheDocument();
+    expect(dialog.querySelector("img")!.getAttribute("src")).toContain("w_1200,c_limit");
+
+    const zoomInBtn = screen.getByRole("button", { name: "Zoom in" });
+    fireEvent.click(zoomInBtn);
+    expect(screen.getByText("1.5x")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Next fullscreen image" }));
+    expect(screen.getByText("1.0x")).toBeInTheDocument();
+    expect(dialog.querySelector("img")!.getAttribute("src")).toContain("maroon.jpg");
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
   });
 });
 

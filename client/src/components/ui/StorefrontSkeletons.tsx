@@ -95,43 +95,40 @@ export function ProductDetailSkeleton() {
       role="status"
       aria-live="polite"
       aria-label="Loading product details"
-      className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 py-8 sm:py-12"
+      className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 py-5 sm:py-8 lg:py-10"
     >
       <div className="h-3.5 w-64 bg-[#EDE7DD] animate-skeleton-pulse mb-6" />
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14">
-        <div className="lg:col-span-7 space-y-4">
-          <div className="aspect-[4/5] w-full bg-[#EDE7DD] animate-skeleton-pulse border border-[#E7E1D8]" />
-          <div className="grid grid-cols-5 gap-3">
-            {Array.from({ length: 5 }).map((_, i) => (
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,52fr)_minmax(0,48fr)] gap-6 lg:gap-10 xl:gap-12 items-start">
+        <div className="flex flex-col lg:flex-row gap-3">
+          <div className="hidden lg:flex flex-col gap-2 w-[72px] shrink-0">
+            {Array.from({ length: 4 }).map((_, i) => (
               <div
                 key={i}
                 className="aspect-[4/5] bg-[#F3EFE9] animate-skeleton-pulse border border-[#E7E1D8]"
               />
             ))}
           </div>
+          <div className="flex-1 h-[min(52vh,380px)] sm:h-[480px] lg:h-[clamp(480px,68vh,580px)] bg-[#EDE7DD] animate-skeleton-pulse border border-[#E7E1D8]" />
         </div>
 
-        <div className="lg:col-span-5 space-y-6">
-          <div className="space-y-3">
-            <div className="h-3 w-24 bg-[#EDE7DD] animate-skeleton-pulse" />
+        <div className="space-y-5">
+          <div className="space-y-2.5">
+            <div className="h-3 w-28 bg-[#EDE7DD] animate-skeleton-pulse" />
             <div className="h-9 w-5/6 bg-[#EDE7DD] animate-skeleton-pulse" />
             <div className="h-7 w-32 bg-[#EDE7DD] animate-skeleton-pulse" />
           </div>
 
-          <div className="space-y-2">
-            <div className="h-4 w-full bg-[#F3EFE9] animate-skeleton-pulse" />
-            <div className="h-4 w-11/12 bg-[#F3EFE9] animate-skeleton-pulse" />
-            <div className="h-4 w-2/3 bg-[#F3EFE9] animate-skeleton-pulse" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className="h-14 bg-[#EDE7DD] animate-skeleton-pulse" />
+            <div className="h-14 bg-[#EDE7DD] animate-skeleton-pulse" />
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5 pt-2">
-            <div className="h-16 bg-[#EDE7DD] animate-skeleton-pulse" />
-            <div className="h-16 bg-[#EDE7DD] animate-skeleton-pulse" />
-          </div>
-
-          <div className="h-12 w-full bg-[#D8CFC2] animate-skeleton-pulse" />
           <div className="h-12 w-full bg-[#F3EFE9] border border-[#E7E1D8] animate-skeleton-pulse" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="h-12 bg-[#D8CFC2] animate-skeleton-pulse" />
+            <div className="h-12 bg-[#F3EFE9] border border-[#E7E1D8] animate-skeleton-pulse" />
+          </div>
         </div>
       </div>
     </div>

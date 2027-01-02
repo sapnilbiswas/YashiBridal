@@ -1,20 +1,27 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Check, Share2, Minus, Plus, ZoomIn, X, Sparkles, Play, ChevronLeft, ChevronRight } from "lucide-react";
 import {
+  Check,
+  ChevronDown,
+  Download,
+  Minus,
+  Plus,
+  Share2,
+} from "lucide-react";
+import {
+  buildCloudinaryShareJpgUrl,
   buildCloudinaryUrl,
-  buildCloudinaryVideoPosterUrl,
-  buildCloudinaryVideoUrl,
   formatINR,
   isVideoMedia,
 } from "@repo/utils";
 import { WhatsAppOrderButton } from "@/components/whatsapp/WhatsAppOrderButton";
-import { Product3DShowcase } from "@/components/three/Product3DShowcase";
 import { InfiniteCarousel } from "@/components/ui/InfiniteCarousel";
 import { ProductCard, type ProductCardData } from "./ProductCard";
+import { ProductGallery } from "./ProductGallery";
 import { trackAnalyticsClient } from "@/lib/analytics-client";
+import { downloadProductPhotoFile } from "@/lib/product-photo-share";
 
 interface ProductVariantData {
   id: string;
@@ -33,8 +40,31 @@ export interface ProductDetailData {
   basePricePaise: number;
   originalPricePaise: number | null;
   category: { id: string; name: string; slug: string };
+  collections?: Array<{
+    collection: { id: string; name: string; slug: string };
+  }>;
   attributes: Record<string, string>;
   specifications: Record<string, string>;
+  primaryColorFamily?: string | null;
+  primaryShade?: string | null;
+  primaryColorHex?: string | null;
+  secondaryShade?: string | null;
+  secondaryColorHex?: string | null;
+  metallicAccent?: string | null;
+  isDualTone?: boolean;
+  isMulticolour?: boolean;
+  paletteTone?: string | null;
+  fabrics?: string[];
+  embroideryTechniques?: string[];
+  occasions?: string[];
+  styles?: string[];
+  motifs?: string[];
+  embellishmentLevel?: string | null;
+  silhouette?: string | null;
+  neckline?: string | null;
+  sleeveStyle?: string | null;
+  borderStyle?: string | null;
+  customizationAvailable?: boolean;
   images: Array<{ id: string; secureUrl: string; altText: string; format?: string }>;
   variants: ProductVariantData[];
   model3d: {
@@ -49,6 +79,46 @@ interface RecentItem {
   name: string;
   pricePaise: number;
   imageUrl: string;
+}
+
+interface AccordionSection {
+  id: string;
+  title: string;
+  summary?: string;
+  content: React.ReactNode;
+}
+
+function getSwatchStyle(params: {
+  primaryHex?: string | null;
+  secondaryHex?: string | null;
+  isDualTone?: boolean;
+  isMulticolour?: boolean;
+}): React.CSSProperties {
+  if (params.isMulticolour) {
+    return {
+      background:
+        "conic-gradient(from 45deg, #9E1B32, #D4A373, #1D5E46, #213B73, #D66D75, #9E1B32)",
+    };
+  }
+  if (params.isDualTone && params.primaryHex && params.secondaryHex) {
+    return {
+      background: `linear-gradient(135deg, ${params.primaryHex} 50%, ${params.secondaryHex} 50%)`,
+    };
+  }
+  return {
+    backgroundColor: params.primaryHex || "#C8A074",
+  };
+}
+
+function pickSpecEntries(
+  source: Record<string, string>,
+  keywords: string[]
+): Array<[string, string]> {
+  return Object.entries(source).filter(([k, v]) => {
+    if (!v || !String(v).trim()) return false;
+    const lower = k.toLowerCase();
+    return keywords.some((kw) => lower.includes(kw));
+  });
 }
 
 export function ProductDetailView({
@@ -68,23 +138,27 @@ export function ProductDetailView({
   const [quantity, setQuantity] = useState<number>(1);
   const [activeImageIdx, setActiveImageIdx] = useState<number>(0);
   const [viewMode, setViewMode] = useState<"GALLERY" | "3D">("GALLERY");
-  const [zoomOpen, setZoomOpen] = useState(false);
   const [copiedShare, setCopiedShare] = useState(false);
+  const [savedPhotoNotice, setSavedPhotoNotice] = useState(false);
   const [recentlyViewed, setRecentlyViewed] = useState<RecentItem[]>([]);
   const [stickyBarVisible, setStickyBarVisible] = useState(false);
+  const [openSectionIds, setOpenSectionIds] = useState<Record<string, boolean>>({
+    description: true,
+  });
+
   const primaryCtaRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const node = primaryCtaRef.current;
-    if (!node) return;
+    if (!node || typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
         if (entry) {
-          setStickyBarVisible(!entry.isIntersecting && entry.boundingClientRect.top < 0);
+          setStickyBarVisible(!entry.isIntersecting);
         }
       },
-      { threshold: 0.1 }
+      { threshold: 0.05 }
     );
     observer.observe(node);
     return () => observer.disconnect();
@@ -96,20 +170,27 @@ export function ProductDetailView({
     activeVariant?.priceOverridePaise ?? product.basePricePaise;
   const indicativeTotalPaise = unitPricePaise * quantity;
 
-  const images =
-    product.images.length > 0
-      ? product.images
-      : [
-          {
-            id: "fallback",
-            secureUrl: "/images/hero-bridal-atelier.svg",
-            altText: product.name,
-            format: "svg",
-          },
-        ];
+  const images = useMemo(
+    () =>
+      product.images.length > 0
+        ? product.images
+        : [
+            {
+              id: "fallback",
+              secureUrl: "/images/hero-bridal-atelier.svg",
+              altText: product.name,
+              format: "svg",
+            },
+          ],
+    [product.images, product.name]
+  );
 
-  const firstStillImage =
-    images.find((m) => !isVideoMedia(m.secureUrl, m.format)) ?? images[0]!;
+  const stillImages = useMemo(
+    () => images.filter((m) => !isVideoMedia(m.secureUrl, m.format)),
+    [images]
+  );
+
+  const firstStillImage = stillImages[0] ?? images[0]!;
   const activeImage = images[activeImageIdx] ?? images[0]!;
   const activeIsVideo = isVideoMedia(activeImage.secureUrl, activeImage.format);
   const rawEnquiryPhoto =
@@ -117,6 +198,13 @@ export function ProductDetailView({
     activeVariant?.attributes?.imageUrl?.trim() ??
     firstStillImage.secureUrl;
   const enquiryPhotoUrl = buildCloudinaryUrl(rawEnquiryPhoto, 800, "4:5");
+  const displaySku = activeVariant?.sku ?? product.attributes?.SKU ?? null;
+  const savingsPct =
+    product.originalPricePaise && product.originalPricePaise > unitPricePaise
+      ? Math.round(
+          ((product.originalPricePaise - unitPricePaise) / product.originalPricePaise) * 100
+        )
+      : null;
 
   const handleSelectVariant = (variant: ProductVariantData, variantIdx: number) => {
     setSelectedVariantId(variant.id);
@@ -175,7 +263,14 @@ export function ProductDetailView({
     } catch {
       // Ignore storage errors
     }
-  }, [product.id, product.slug, product.name, product.basePricePaise, product.category.id, firstStillImage.secureUrl]);
+  }, [
+    product.id,
+    product.slug,
+    product.name,
+    product.basePricePaise,
+    product.category.id,
+    firstStillImage.secureUrl,
+  ]);
 
   const handleShare = async () => {
     trackAnalyticsClient({ eventType: "PRODUCT_SHARE", productId: product.id });
@@ -193,265 +288,469 @@ export function ProductDetailView({
     setTimeout(() => setCopiedShare(false), 2000);
   };
 
+  const handleSavePhoto = async () => {
+    const shareUrl = buildCloudinaryShareJpgUrl(rawEnquiryPhoto, 800);
+    const saved = await downloadProductPhotoFile(shareUrl, `${product.slug}.jpg`);
+    if (saved) {
+      setSavedPhotoNotice(true);
+      setTimeout(() => setSavedPhotoNotice(false), 2500);
+    }
+  };
+
+  const toggleSection = (id: string) => {
+    setOpenSectionIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  // Build factual accordion sections purely from actual product fields
+  const accordionSections = useMemo<AccordionSection[]>(() => {
+    const sections: AccordionSection[] = [];
+    const specs = product.specifications ?? {};
+    const attrs = product.attributes ?? {};
+
+    if (product.fullDescription?.trim() || product.shortDescription?.trim()) {
+      sections.push({
+        id: "description",
+        title: "Product Description",
+        content: (
+          <div className="space-y-2.5 text-sm text-[#44403C] leading-relaxed">
+            {product.fullDescription?.trim() ? <p>{product.fullDescription}</p> : null}
+            {product.shortDescription?.trim() &&
+            product.shortDescription.trim() !== product.fullDescription?.trim() ? (
+              <p className="text-xs text-[#78716C]">{product.shortDescription}</p>
+            ) : null}
+          </div>
+        ),
+      });
+    }
+
+    const fabricList = [
+      ...(product.fabrics ?? []),
+      ...pickSpecEntries(specs, ["fabric", "material", "weave", "lining"]).map(
+        ([k, v]) => `${k}: ${v}`
+      ),
+      ...pickSpecEntries(attrs, ["fabric", "material", "weave"]).map(
+        ([k, v]) => `${k}: ${v}`
+      ),
+    ];
+    const uniqueFabrics = Array.from(new Set(fabricList.filter(Boolean)));
+    if (uniqueFabrics.length > 0) {
+      sections.push({
+        id: "fabrics",
+        title: "Fabric & Materials",
+        summary: uniqueFabrics.slice(0, 2).join(" · "),
+        content: (
+          <div className="flex flex-wrap gap-2">
+            {uniqueFabrics.map((item) => (
+              <span
+                key={item}
+                className="px-2.5 py-1 text-xs bg-[#F5F1EB] border border-[#E7E1D8] text-[#2C1810]"
+              >
+                {item}
+              </span>
+            ))}
+          </div>
+        ),
+      });
+    }
+
+    const craftSpecs = [
+      ...pickSpecEntries(specs, ["embroider", "craft", "work", "zari", "motif"]),
+      ...pickSpecEntries(attrs, ["embroider", "craft", "work"]),
+    ];
+    const craftTechniques = product.embroideryTechniques ?? [];
+    const motifs = product.motifs ?? [];
+    if (
+      craftTechniques.length > 0 ||
+      motifs.length > 0 ||
+      product.embellishmentLevel ||
+      craftSpecs.length > 0
+    ) {
+      sections.push({
+        id: "craftsmanship",
+        title: "Embroidery & Craftsmanship",
+        summary: craftTechniques.slice(0, 2).join(", ") || product.embellishmentLevel || undefined,
+        content: (
+          <div className="space-y-3 text-sm text-[#44403C]">
+            {craftTechniques.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {craftTechniques.map((tech) => (
+                  <span
+                    key={tech}
+                    className="px-2.5 py-1 text-xs bg-[#FAF6F0] border border-[#E7E1D8] text-[#2C1810]"
+                  >
+                    {tech}
+                  </span>
+                ))}
+              </div>
+            ) : null}
+            <dl className="divide-y divide-[#F3EFE9] text-xs sm:text-sm">
+              {product.embellishmentLevel ? (
+                <div className="py-1.5 flex justify-between gap-4">
+                  <dt className="text-[#78716C]">Embellishment</dt>
+                  <dd className="text-[#1C1917] font-medium capitalize text-right">
+                    {product.embellishmentLevel}
+                  </dd>
+                </div>
+              ) : null}
+              {motifs.length > 0 ? (
+                <div className="py-1.5 flex justify-between gap-4">
+                  <dt className="text-[#78716C]">Motifs</dt>
+                  <dd className="text-[#1C1917] font-medium text-right">{motifs.join(", ")}</dd>
+                </div>
+              ) : null}
+              {craftSpecs.map(([k, v]) => (
+                <div key={k} className="py-1.5 flex justify-between gap-4">
+                  <dt className="text-[#78716C]">{k}</dt>
+                  <dd className="text-[#1C1917] font-medium text-right">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ),
+      });
+    }
+
+    const designRows: Array<[string, string]> = [];
+    if (product.primaryShade) designRows.push(["Primary Shade", product.primaryShade]);
+    if (product.secondaryShade) designRows.push(["Secondary Shade", product.secondaryShade]);
+    if (product.primaryColorFamily) designRows.push(["Colour Family", product.primaryColorFamily]);
+    if (product.metallicAccent) designRows.push(["Metallic Accent", product.metallicAccent]);
+    if (product.paletteTone) designRows.push(["Palette Tone", product.paletteTone]);
+    if (product.silhouette) designRows.push(["Silhouette", product.silhouette]);
+    if (product.neckline) designRows.push(["Neckline", product.neckline]);
+    if (product.sleeveStyle) designRows.push(["Sleeve Style", product.sleeveStyle]);
+    if (product.borderStyle) designRows.push(["Border Finish", product.borderStyle]);
+    if (product.occasions && product.occasions.length > 0) {
+      designRows.push(["Occasions", product.occasions.join(", ")]);
+    }
+    if (product.styles && product.styles.length > 0) {
+      designRows.push(["Style", product.styles.join(", ")]);
+    }
+    if (attrs.Color && !product.primaryShade) {
+      designRows.push(["Colour", attrs.Color]);
+    }
+
+    if (designRows.length > 0) {
+      sections.push({
+        id: "design",
+        title: "Colour & Design Details",
+        summary: product.primaryShade || attrs.Color || undefined,
+        content: (
+          <dl className="divide-y divide-[#F3EFE9] text-xs sm:text-sm">
+            {designRows.map(([k, v]) => (
+              <div key={k} className="py-1.5 flex justify-between gap-4">
+                <dt className="text-[#78716C]">{k}</dt>
+                <dd className="text-[#1C1917] font-medium text-right">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        ),
+      });
+    }
+
+    const dimensionRows = [
+      ...pickSpecEntries(specs, [
+        "size",
+        "dimension",
+        "length",
+        "height",
+        "width",
+        "dupatta",
+        "blouse",
+        "flare",
+        "fit",
+      ]),
+      ...pickSpecEntries(attrs, ["size", "dimension", "fit"]),
+    ];
+    if (dimensionRows.length > 0) {
+      sections.push({
+        id: "sizing",
+        title: "Dimensions & Sizing",
+        content: (
+          <dl className="divide-y divide-[#F3EFE9] text-xs sm:text-sm">
+            {dimensionRows.map(([k, v]) => (
+              <div key={k} className="py-1.5 flex justify-between gap-4">
+                <dt className="text-[#78716C]">{k}</dt>
+                <dd className="text-[#1C1917] font-medium text-right">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        ),
+      });
+    }
+
+    const customSpecs = [
+      ...pickSpecEntries(specs, ["custom", "bespoke", "alteration", "tailor"]),
+      ...pickSpecEntries(attrs, ["custom", "bespoke"]),
+    ];
+    if (customSpecs.length > 0 || product.customizationAvailable) {
+      sections.push({
+        id: "customization",
+        title: "Customization Options",
+        content: (
+          <div className="space-y-2 text-xs sm:text-sm text-[#44403C] leading-relaxed">
+            {product.customizationAvailable ? (
+              <p>
+                Available for custom sizing and atelier fitting consultation via WhatsApp before order confirmation.
+              </p>
+            ) : null}
+            {customSpecs.length > 0 ? (
+              <dl className="divide-y divide-[#F3EFE9]">
+                {customSpecs.map(([k, v]) => (
+                  <div key={k} className="py-1.5 flex justify-between gap-4">
+                    <dt className="text-[#78716C]">{k}</dt>
+                    <dd className="text-[#1C1917] font-medium text-right">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : null}
+          </div>
+        ),
+      });
+    }
+
+    const careRows = [
+      ...pickSpecEntries(specs, ["care", "clean", "wash", "storage"]),
+      ...pickSpecEntries(attrs, ["care", "clean"]),
+    ];
+    if (careRows.length > 0) {
+      sections.push({
+        id: "care",
+        title: "Care Instructions",
+        content: (
+          <dl className="divide-y divide-[#F3EFE9] text-xs sm:text-sm">
+            {careRows.map(([k, v]) => (
+              <div key={k} className="py-1.5 flex justify-between gap-4">
+                <dt className="text-[#78716C]">{k}</dt>
+                <dd className="text-[#1C1917] font-medium text-right">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        ),
+      });
+    }
+
+    const excludedKeys = new Set(
+      [...craftSpecs, ...dimensionRows, ...customSpecs, ...careRows].map(([k]) => k)
+    );
+    const remainingSpecs = Object.entries(specs).filter(
+      ([k, v]) => Boolean(v) && !excludedKeys.has(k)
+    );
+    if (remainingSpecs.length > 0) {
+      sections.push({
+        id: "specifications",
+        title: "Additional Specifications",
+        content: (
+          <dl className="divide-y divide-[#F3EFE9] text-xs sm:text-sm">
+            {remainingSpecs.map(([k, v]) => (
+              <div key={k} className="py-1.5 flex justify-between gap-4">
+                <dt className="text-[#78716C]">{k}</dt>
+                <dd className="text-[#1C1917] font-medium text-right">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        ),
+      });
+    }
+
+    sections.push({
+      id: "ordering",
+      title: "WhatsApp Ordering Process",
+      content: (
+        <ol className="space-y-2 text-xs sm:text-sm text-[#44403C] list-decimal list-inside leading-relaxed">
+          <li>Select your preferred option and quantity, then tap Order on WhatsApp.</li>
+          <li>Review the pre-filled enquiry message prepared with your chosen piece and photo.</li>
+          <li>Our stylist team confirms availability, custom measurements, delivery timelines, and direct payment arrangements on WhatsApp.</li>
+        </ol>
+      ),
+    });
+
+    return sections;
+  }, [product]);
+
+  const primaryCollection = product.collections?.[0]?.collection ?? null;
+  const primaryColorLabel = product.primaryShade || product.attributes?.Color || null;
+  const hasSwatchInfo = Boolean(
+    primaryColorLabel || product.primaryColorHex || product.secondaryColorHex || product.isMulticolour
+  );
+
   return (
-    <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 py-6 sm:py-12 pb-28 lg:pb-16">
-      <nav aria-label="Breadcrumb" className="text-xs text-[#78716C] mb-5 sm:mb-6 flex items-center gap-1.5 sm:gap-2 min-w-0">
+    <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-10 py-5 sm:py-8 lg:py-10 pb-28 lg:pb-16">
+      <nav
+        aria-label="Breadcrumb"
+        className="text-xs text-[#78716C] mb-4 sm:mb-6 flex items-center gap-1.5 sm:gap-2 min-w-0"
+      >
         <Link href="/" className="hover:text-[#1C1917] shrink-0 whitespace-nowrap">
           Home
         </Link>
         <span className="shrink-0">/</span>
-        <Link href={`/categories/${product.category.slug}`} className="hover:text-[#1C1917] shrink-0 whitespace-nowrap">
+        <Link
+          href={`/categories/${product.category.slug}`}
+          className="hover:text-[#1C1917] shrink-0 whitespace-nowrap"
+        >
           {product.category.name}
         </Link>
         <span className="shrink-0">/</span>
-        <span className="text-[#1C1917] font-medium truncate min-w-0 flex-1">{product.name}</span>
+        <span className="text-[#1C1917] font-medium truncate min-w-0 flex-1">
+          {product.name}
+        </span>
       </nav>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14">
-        {/* Media Column */}
-        <div className="lg:col-span-7 space-y-4">
-          {product.model3d ? (
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setViewMode("GALLERY")}
-                className={`px-3.5 py-1.5 text-xs uppercase tracking-wider border ${
-                  viewMode === "GALLERY"
-                    ? "bg-[#2C1810] text-white border-[#2C1810]"
-                    : "bg-white text-[#57534E] border-[#E7E1D8]"
-                }`}
-              >
-                Editorial Photos
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("3D")}
-                className={`px-3.5 py-1.5 text-xs uppercase tracking-wider border inline-flex items-center gap-1.5 ${
-                  viewMode === "3D"
-                    ? "bg-[#2C1810] text-white border-[#2C1810]"
-                    : "bg-white text-[#57534E] border-[#E7E1D8]"
-                }`}
-              >
-                <Sparkles className="w-3.5 h-3.5 text-[#A67C52]" />
-                Interactive 3D View
-              </button>
-            </div>
-          ) : null}
+      {/* Balanced 52% Gallery / 48% Information Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,52fr)_minmax(0,48fr)] gap-6 lg:gap-10 xl:gap-12 items-start">
+        <ProductGallery
+          productName={product.name}
+          images={images}
+          activeImageIdx={activeImageIdx}
+          onSelectImageIdx={setActiveImageIdx}
+          viewMode={viewMode}
+          onChangeViewMode={setViewMode}
+          model3d={product.model3d}
+        />
 
-          {viewMode === "3D" && product.model3d ? (
-            <Product3DShowcase
-              modelUrl={product.model3d.modelUrl}
-              posterUrl={
-                product.model3d.posterImageUrl ||
-                buildCloudinaryUrl(firstStillImage.secureUrl, 1200)
-              }
-              altText={product.model3d.altDescription || product.name}
-              className="aspect-[4/5] w-full"
-            />
-          ) : activeIsVideo ? (
-            <div
-              key={`video-${activeImage.id}`}
-              className="relative aspect-[4/5] bg-[#1C1917] border border-[#E7E1D8] overflow-hidden group animate-media-reveal"
-            >
-              <video
-                key={activeImage.secureUrl}
-                src={buildCloudinaryVideoUrl(activeImage.secureUrl)}
-                poster={buildCloudinaryVideoPosterUrl(activeImage.secureUrl, 1200)}
-                controls
-                playsInline
-                muted
-                loop
-                autoPlay
-                className="w-full h-full object-cover"
-              />
-              <span className="absolute top-4 left-4 bg-[#2C1810]/85 text-[#FAF8F5] backdrop-blur-sm px-2.5 py-1 text-[10px] uppercase tracking-[0.16em] inline-flex items-center gap-1.5">
-                <Play className="w-3 h-3 fill-current" />
-                Showcase Video
-              </span>
-              {images.length > 1 ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setActiveImageIdx((prev) => (prev - 1 + images.length) % images.length)
-                    }
-                    aria-label="Previous gallery media"
-                    className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-[#1C1917] flex items-center justify-center shadow"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveImageIdx((prev) => (prev + 1) % images.length)}
-                    aria-label="Next gallery media"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-[#1C1917] flex items-center justify-center shadow"
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </>
-              ) : null}
-            </div>
-          ) : (
-            <div
-              key={`img-${activeImage.id}`}
-              className="relative aspect-[4/5] bg-[#F3EFE9] border border-[#E7E1D8] overflow-hidden group animate-media-reveal"
-            >
-              <img
-                src={buildCloudinaryUrl(activeImage.secureUrl, 1200, "4:5")}
-                alt={activeImage.altText || product.name}
-                className="w-full h-full object-cover"
-              />
-              {images.length > 1 ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setActiveImageIdx((prev) => (prev - 1 + images.length) % images.length)
-                    }
-                    aria-label="Previous gallery media"
-                    className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-[#1C1917] flex items-center justify-center shadow opacity-85 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveImageIdx((prev) => (prev + 1) % images.length)}
-                    aria-label="Next gallery media"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-[#1C1917] flex items-center justify-center shadow opacity-85 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </>
-              ) : null}
-              <button
-                type="button"
-                onClick={() => setZoomOpen(true)}
-                aria-label="Zoom product image"
-                className="absolute bottom-4 right-4 bg-white/90 backdrop-blur px-3 py-2 text-xs uppercase tracking-wider inline-flex items-center gap-1.5 border border-[#E7E1D8] hover:bg-white"
+        {/* Compact Luxury Product Information Panel */}
+        <div className="lg:sticky lg:top-24 space-y-5">
+          {/* Category, Collection, Share & Save Controls */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 border-b border-[#E7E1D8]">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <Link
+                href={`/categories/${product.category.slug}`}
+                className="text-[11px] uppercase tracking-[0.18em] text-[var(--brand-accent)] font-semibold hover:underline"
               >
-                <ZoomIn className="w-3.5 h-3.5" />
-                Zoom
-              </button>
-            </div>
-          )}
-
-          {images.length > 1 ? (
-            <div className="grid grid-cols-5 gap-2 sm:gap-3">
-              {images.map((img, idx) => {
-                const thumbIsVideo = isVideoMedia(img.secureUrl, img.format);
-                return (
-                  <button
-                    key={img.id}
-                    type="button"
-                    onClick={() => {
-                      setViewMode("GALLERY");
-                      setActiveImageIdx(idx);
-                    }}
-                    aria-label={
-                      thumbIsVideo
-                        ? `Play ${product.name} video ${idx + 1}`
-                        : `View ${product.name} image ${idx + 1}`
-                    }
-                    className={`relative aspect-[4/5] overflow-hidden border ${
-                      activeImageIdx === idx && viewMode === "GALLERY"
-                        ? "border-[#2C1810] ring-1 ring-[#2C1810]"
-                        : "border-[#E7E1D8] opacity-75 hover:opacity-100"
-                    }`}
-                  >
-                    <img
-                      src={buildCloudinaryUrl(img.secureUrl, 400, "4:5")}
-                      alt={img.altText || `${product.name} view ${idx + 1}`}
-                      className="w-full h-full object-cover"
-                    />
-                    {thumbIsVideo ? (
-                      <span className="absolute inset-0 flex items-center justify-center bg-black/25">
-                        <span className="w-7 h-7 rounded-full bg-white/90 text-[#2C1810] flex items-center justify-center shadow">
-                          <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
-                        </span>
-                      </span>
-                    ) : null}
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
-        </div>
-
-        {/* Details & WhatsApp Conversion Column */}
-        <div className="lg:col-span-5 space-y-7">
-          <div className="space-y-3 border-b border-[#E7E1D8] pb-6">
-            <div className="flex items-center justify-between gap-4">
-              <span className="text-xs uppercase tracking-[0.18em] text-[var(--brand-accent)] font-semibold">
                 {product.category.name}
-              </span>
+              </Link>
+              {primaryCollection ? (
+                <>
+                  <span className="text-[#C8B9A6]">·</span>
+                  <Link
+                    href={`/collections/${primaryCollection.slug}`}
+                    className="text-[11px] uppercase tracking-[0.14em] text-[#57534E] hover:text-[#1C1917] truncate"
+                  >
+                    {primaryCollection.name}
+                  </Link>
+                </>
+              ) : null}
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
-                onClick={handleShare}
-                className="inline-flex items-center gap-1.5 text-xs text-[#57534E] hover:text-[#1C1917]"
+                onClick={handleSavePhoto}
+                aria-label="Save product image"
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs border border-[#E7E1D8] bg-white text-[#57534E] hover:text-[#1C1917] hover:border-[#A67C52] transition-colors"
               >
-                {copiedShare ? (
+                {savedPhotoNotice ? (
                   <>
-                    <Check className="w-3.5 h-3.5 text-emerald-700" /> Link Copied
+                    <Check className="w-3.5 h-3.5 text-emerald-700" />
+                    <span>Saved</span>
                   </>
                 ) : (
                   <>
-                    <Share2 className="w-3.5 h-3.5" /> Share
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Save Image</span>
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={handleShare}
+                aria-label="Share product"
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs border border-[#E7E1D8] bg-white text-[#57534E] hover:text-[#1C1917] hover:border-[#A67C52] transition-colors"
+              >
+                {copiedShare ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-700" />
+                    <span>Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Share2 className="w-3.5 h-3.5" />
+                    <span>Share</span>
                   </>
                 )}
               </button>
             </div>
+          </div>
 
-            <h1 className="font-editorial text-3xl sm:text-4xl font-medium text-[#1C1917] leading-tight">
+          {/* Title, SKU & Price */}
+          <div className="space-y-2">
+            <h1 className="font-editorial text-2xl sm:text-3xl lg:text-[2.1rem] font-medium text-[#1C1917] leading-[1.15]">
               {product.name}
             </h1>
 
-            <div className="flex items-baseline gap-3 pt-1">
-              <span className="text-2xl font-semibold text-[#1C1917]">
+            <div className="flex flex-wrap items-baseline gap-2.5">
+              <span className="text-xl sm:text-2xl font-semibold text-[#1C1917]">
                 {formatINR(unitPricePaise)}
               </span>
               {product.originalPricePaise && product.originalPricePaise > unitPricePaise ? (
-                <span className="text-base text-[#78716C] line-through">
+                <span className="text-sm text-[#78716C] line-through">
                   {formatINR(product.originalPricePaise)}
+                </span>
+              ) : null}
+              {savingsPct ? (
+                <span className="px-2 py-0.5 text-[10px] uppercase tracking-[0.14em] font-semibold bg-[#FAF5EC] border border-[#DFC9A6] text-[#7B5228]">
+                  Save {savingsPct}%
                 </span>
               ) : null}
             </div>
 
-            {activeVariant?.sku ? (
-              <p className="text-xs text-[#78716C]">Reference Code: {activeVariant.sku}</p>
-            ) : null}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#78716C]">
+              {displaySku ? <span>Reference Code: {displaySku}</span> : null}
+              {hasSwatchInfo ? (
+                <span className="inline-flex items-center gap-1.5 text-[#44403C]">
+                  <span
+                    aria-hidden="true"
+                    style={getSwatchStyle({
+                      primaryHex: product.primaryColorHex,
+                      secondaryHex: product.secondaryColorHex,
+                      isDualTone: product.isDualTone,
+                      isMulticolour: product.isMulticolour,
+                    })}
+                    className="w-3.5 h-3.5 rounded-full border border-black/20 shrink-0"
+                  />
+                  <span>
+                    {primaryColorLabel || product.primaryColorFamily || "Atelier Shade"}
+                    {product.secondaryShade ? ` & ${product.secondaryShade}` : ""}
+                  </span>
+                </span>
+              ) : null}
+            </div>
           </div>
 
-          <p className="text-sm sm:text-base text-[#44403C] leading-relaxed">
-            {product.fullDescription}
-          </p>
-
-          {/* Variant Selector (NO inventory stock validation) */}
+          {/* Compact Option / Variant Selector */}
           {product.variants.length > 0 ? (
-            <div className="space-y-3">
-              <label className="text-xs uppercase tracking-[0.16em] text-[#57534E] font-semibold block">
-                Select Option
-              </label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-[11px] uppercase tracking-[0.16em] text-[#57534E] font-semibold">
+                  Select Option
+                </label>
+                {activeVariant ? (
+                  <span className="text-xs text-[#78716C] truncate max-w-[60%]">
+                    {activeVariant.name}
+                  </span>
+                ) : null}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {product.variants.map((v, vIdx) => {
                   const selected = v.id === activeVariant?.id;
                   const optionPricePaise = v.priceOverridePaise ?? product.basePricePaise;
                   const linkedUrl = v.attributes?.imageUrl?.trim();
-                  const stillPool = images.filter(
-                    (img) => !isVideoMedia(img.secureUrl, img.format)
-                  );
                   const optionThumbUrl =
                     linkedUrl ||
-                    stillPool[vIdx % Math.max(1, stillPool.length)]?.secureUrl;
+                    stillImages[vIdx % Math.max(1, stillImages.length)]?.secureUrl;
+                  const variantHex = v.attributes?.colorHex || v.attributes?.hex;
 
                   return (
                     <button
                       key={v.id}
                       type="button"
                       onClick={() => handleSelectVariant(v, vIdx)}
-                      className={`text-left px-3 py-2.5 border text-sm transition-[transform,background-color,border-color] duration-150 ease-out active:scale-[0.98] flex items-center gap-3 ${
+                      aria-pressed={selected}
+                      className={`text-left px-2.5 py-2 border transition-[transform,background-color,border-color,box-shadow] duration-150 ease-out active:scale-[0.985] flex items-center gap-2.5 ${
                         selected
-                          ? "border-[#2C1810] bg-[#2C1810] text-white"
-                          : "border-[#E7E1D8] bg-white text-[#1C1917] hover:border-[#A67C52]"
+                          ? "border-[#A67C52] ring-1 ring-[#A67C52] bg-[#FAF6F0] text-[#1C1917]"
+                          : "border-[#E7E1D8] bg-white text-[#1C1917] hover:border-[#C8B9A6]"
                       }`}
                     >
                       {optionThumbUrl ? (
@@ -459,19 +758,29 @@ export function ProductDetailView({
                           src={buildCloudinaryUrl(optionThumbUrl, 400, "4:5")}
                           alt=""
                           aria-hidden="true"
-                          className="w-10 h-12 object-cover shrink-0 border border-black/10 bg-[#F3EFE9]"
+                          className="w-9 h-10 object-cover shrink-0 border border-[#E7E1D8] bg-[#F4EFE7]"
+                        />
+                      ) : variantHex ? (
+                        <span
+                          aria-hidden="true"
+                          style={{ backgroundColor: variantHex }}
+                          className="w-6 h-6 rounded-full shrink-0 border border-black/15"
                         />
                       ) : null}
                       <div className="min-w-0 flex-1">
-                        <span className="font-medium block leading-snug">{v.name}</span>
-                        <span
-                          className={`text-xs font-semibold block mt-0.5 ${
-                            selected ? "text-[#E5C89B]" : "text-[#57534E]"
-                          }`}
-                        >
+                        <span className="text-xs font-medium block leading-snug truncate">
+                          {v.name}
+                        </span>
+                        <span className="text-xs font-semibold text-[#57534E] block mt-0.5 tabular-nums">
                           {formatINR(optionPricePaise)}
                         </span>
                       </div>
+                      {selected ? (
+                        <span
+                          aria-hidden="true"
+                          className="w-2 h-2 rounded-full bg-[#A67C52] shrink-0"
+                        />
+                      ) : null}
                     </button>
                   );
                 })}
@@ -479,14 +788,17 @@ export function ProductDetailView({
             </div>
           ) : null}
 
-          {/* Requested Quantity Selector (enquiry quantity, not stock) */}
-          <div className="flex items-center justify-between gap-4 py-3 border-y border-[#E7E1D8]">
+          {/* Compact Quantity & Indicative Total */}
+          <div className="flex items-center justify-between gap-4 py-2.5 px-3 bg-[#FAF8F5] border border-[#E7E1D8]">
             <div>
-              <p className="text-xs uppercase tracking-[0.16em] text-[#57534E] font-semibold">
+              <p className="text-[11px] uppercase tracking-[0.16em] text-[#57534E] font-semibold">
                 Requested Quantity
               </p>
-              <p className="text-xs text-[#78716C]">
-                Indicative total: <span className="font-semibold text-[#1C1917]">{formatINR(indicativeTotalPaise)}</span>
+              <p className="text-xs text-[#78716C] mt-0.5">
+                Indicative total:{" "}
+                <span className="font-semibold text-[#1C1917] tabular-nums">
+                  {formatINR(indicativeTotalPaise)}
+                </span>
               </p>
             </div>
             <div className="inline-flex items-center border border-[#E7E1D8] bg-white">
@@ -494,32 +806,63 @@ export function ProductDetailView({
                 type="button"
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                 aria-label="Decrease requested quantity"
-                className="p-2.5 hover:bg-[#F3EFE9]"
+                className="p-2 hover:bg-[#F3EFE9] transition-colors"
               >
                 <Minus className="w-3.5 h-3.5" />
               </button>
-              <span className="px-4 text-sm font-semibold min-w-[2.5rem] text-center">
+              <span className="px-3.5 text-sm font-semibold min-w-[2.25rem] text-center tabular-nums">
                 {quantity}
               </span>
               <button
                 type="button"
                 onClick={() => setQuantity((q) => Math.min(25, q + 1))}
                 aria-label="Increase requested quantity"
-                className="p-2.5 hover:bg-[#F3EFE9]"
+                className="p-2 hover:bg-[#F3EFE9] transition-colors"
               >
                 <Plus className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
 
-          {/* Primary WhatsApp Order & Enquiry CTAs */}
-          <div ref={primaryCtaRef} className="space-y-3">
+          {/* Primary WhatsApp Actions */}
+          <div ref={primaryCtaRef} className="space-y-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <WhatsAppOrderButton
+                whatsappNumber={whatsappNumber}
+                productId={product.id}
+                productName={product.name}
+                productSlug={product.slug}
+                productCode={displaySku ?? product.slug.toUpperCase()}
+                variantId={activeVariant?.id}
+                variantLabel={activeVariant?.name}
+                quantity={quantity}
+                unitPricePaise={unitPricePaise}
+                productImageUrl={enquiryPhotoUrl}
+                introTemplate={defaultEnquiryTemplate}
+                mode="order"
+                className="w-full py-3.5 px-5 bg-[#2C1810] hover:bg-[#1C1917] text-white text-sm tracking-wide"
+              />
+              <WhatsAppOrderButton
+                whatsappNumber={whatsappNumber}
+                productId={product.id}
+                productName={product.name}
+                productSlug={product.slug}
+                variantId={activeVariant?.id}
+                variantLabel={activeVariant?.name}
+                quantity={quantity}
+                unitPricePaise={unitPricePaise}
+                productImageUrl={enquiryPhotoUrl}
+                mode="question"
+                className="w-full py-3.5 px-5 border border-[#2C1810] text-[#2C1810] hover:bg-[#F3EFE9] text-sm"
+              />
+            </div>
+
             <WhatsAppOrderButton
               whatsappNumber={whatsappNumber}
               productId={product.id}
               productName={product.name}
               productSlug={product.slug}
-              productCode={activeVariant?.sku ?? product.slug.toUpperCase()}
+              productCode={displaySku ?? product.slug.toUpperCase()}
               variantId={activeVariant?.id}
               variantLabel={activeVariant?.name}
               quantity={quantity}
@@ -528,51 +871,54 @@ export function ProductDetailView({
               introTemplate={defaultEnquiryTemplate}
               mode="order"
               showPhotoActions
-              className="w-full py-4 px-6 bg-[#2C1810] hover:bg-[#1C1917] text-white text-sm tracking-wide"
+              onlyPhotoActions
             />
-            <WhatsAppOrderButton
-              whatsappNumber={whatsappNumber}
-              productId={product.id}
-              productName={product.name}
-              productSlug={product.slug}
-              variantId={activeVariant?.id}
-              variantLabel={activeVariant?.name}
-              quantity={quantity}
-              unitPricePaise={unitPricePaise}
-              productImageUrl={enquiryPhotoUrl}
-              mode="question"
-              className="w-full py-3.5 px-6 border border-[#2C1810] text-[#2C1810] hover:bg-[#F3EFE9] text-sm"
-            />
-            <p className="text-xs text-[#78716C] leading-relaxed">
-              Opening WhatsApp prepares your pre-filled enquiry — you review and send the message
-              yourself. Final availability, custom sizing, delivery charges, and payment arrangements
-              are confirmed directly by our stylist team.
+
+            <p className="text-[11px] text-[#78716C] leading-relaxed">
+              Opening WhatsApp prepares your pre-filled enquiry — our stylists confirm piece availability, bespoke measurements, and delivery details directly.
             </p>
           </div>
 
-          {/* Specifications */}
-          {Object.keys(product.specifications).length > 0 ? (
-            <div className="pt-4 border-t border-[#E7E1D8] space-y-3">
-              <h2 className="text-xs uppercase tracking-[0.18em] text-[#57534E] font-semibold">
-                Craft & Specifications
-              </h2>
-              <dl className="divide-y divide-[#F3EFE9] text-sm">
-                {Object.entries(product.specifications).map(([key, val]) => (
-                  <div key={key} className="py-2.5 flex justify-between gap-4">
-                    <dt className="text-[#78716C]">{key}</dt>
-                    <dd className="text-[#1C1917] font-medium text-right">{val}</dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          ) : null}
+          {/* Expandable Atelier Details Accordion */}
+          <div className="border-t border-[#E7E1D8] divide-y divide-[#E7E1D8]">
+            {accordionSections.map((section) => {
+              const isOpen = Boolean(openSectionIds[section.id]);
+              return (
+                <div key={section.id}>
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => toggleSection(section.id)}
+                    className="w-full py-3.5 flex items-center justify-between gap-3 text-left group"
+                  >
+                    <div className="min-w-0 flex items-baseline gap-2.5">
+                      <span className="text-xs uppercase tracking-[0.16em] font-semibold text-[#2C1810] group-hover:text-[#A67C52] transition-colors">
+                        {section.title}
+                      </span>
+                      {!isOpen && section.summary ? (
+                        <span className="text-xs text-[#78716C] truncate max-w-[180px] sm:max-w-[240px]">
+                          {section.summary}
+                        </span>
+                      ) : null}
+                    </div>
+                    <ChevronDown
+                      className={`w-4 h-4 text-[#78716C] shrink-0 transition-transform duration-150 ${
+                        isOpen ? "rotate-180 text-[#2C1810]" : ""
+                      }`}
+                    />
+                  </button>
+                  {isOpen ? <div className="pb-4">{section.content}</div> : null}
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
 
       {/* Related Products Carousel */}
       {related.length > 0 ? (
-        <section className="mt-20 pt-12 border-t border-[#E7E1D8]">
-          <h2 className="font-editorial text-3xl text-[#1C1917] mb-6">
+        <section className="mt-16 sm:mt-20 pt-10 sm:pt-12 border-t border-[#E7E1D8]">
+          <h2 className="font-editorial text-2xl sm:text-3xl text-[#1C1917] mb-6">
             Complementary Pieces
           </h2>
           <InfiniteCarousel
@@ -591,25 +937,29 @@ export function ProductDetailView({
 
       {/* Recently Viewed (lightweight localStorage) */}
       {recentlyViewed.length > 0 ? (
-        <section className="mt-16 pt-10 border-t border-[#E7E1D8]">
+        <section className="mt-14 pt-10 border-t border-[#E7E1D8]">
           <h2 className="font-editorial text-2xl text-[#1C1917] mb-6">
             Recently Viewed
           </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
             {recentlyViewed.map((rv) => (
               <Link
                 key={rv.slug}
                 href={`/products/${rv.slug}`}
-                className="group bg-white border border-[#E7E1D8] p-3 flex items-center gap-3 hover:border-[#A67C52]"
+                className="group bg-white border border-[#E7E1D8] p-2.5 sm:p-3 flex items-center gap-3 hover:border-[#A67C52] transition-colors"
               >
                 <img
                   src={buildCloudinaryUrl(rv.imageUrl, 400)}
                   alt={rv.name}
-                  className="w-14 h-16 object-cover shrink-0 bg-[#F3EFE9]"
+                  className="w-12 h-14 object-contain shrink-0 bg-[#F4EFE7]"
                 />
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-[#1C1917] truncate">{rv.name}</p>
-                  <p className="text-xs text-[#78716C]">{formatINR(rv.pricePaise)}</p>
+                  <p className="text-xs sm:text-sm font-medium text-[#1C1917] truncate">
+                    {rv.name}
+                  </p>
+                  <p className="text-xs text-[#78716C] tabular-nums">
+                    {formatINR(rv.pricePaise)}
+                  </p>
                 </div>
               </Link>
             ))}
@@ -617,52 +967,34 @@ export function ProductDetailView({
         </section>
       ) : null}
 
-      {/* Sticky Mobile WhatsApp Enquiry Bar (shown only after scrolling past primary CTA) */}
+      {/* Compact Sticky Mobile WhatsApp Enquiry Bar */}
       {stickyBarVisible ? (
-        <div className="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-white/95 backdrop-blur border-t border-[#E7E1D8] px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-3 shadow-lg animate-card-enter">
-        <div>
-          <p className="text-xs text-[#78716C] truncate max-w-[140px]">{product.name}</p>
-          <p className="text-sm font-semibold text-[#1C1917]">{formatINR(indicativeTotalPaise)}</p>
-        </div>
-        <WhatsAppOrderButton
-          whatsappNumber={whatsappNumber}
-          productId={product.id}
-          productName={product.name}
-          productSlug={product.slug}
-          productCode={activeVariant?.sku ?? product.slug.toUpperCase()}
-          variantId={activeVariant?.id}
-          variantLabel={activeVariant?.name}
-          quantity={quantity}
-          unitPricePaise={unitPricePaise}
-          productImageUrl={enquiryPhotoUrl}
-          introTemplate={defaultEnquiryTemplate}
-          mode="order"
-          className="px-5 py-2.5 bg-[#2C1810] text-white text-xs uppercase tracking-wider"
-        />
-        </div>
-      ) : null}
-
-      {/* Image Zoom Lightbox */}
-      {zoomOpen && !activeIsVideo ? (
         <div
-          className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4 animate-media-reveal"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Zoomed product photograph"
-          onClick={() => setZoomOpen(false)}
+          data-testid="pdp-mobile-sticky-bar"
+          className="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-white/95 backdrop-blur-md border-t border-[#E7E1D8] px-4 py-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-3 shadow-lg animate-card-enter"
         >
-          <button
-            type="button"
-            onClick={() => setZoomOpen(false)}
-            aria-label="Close zoom"
-            className="absolute top-6 right-6 p-2 bg-white/10 text-white hover:bg-white/20"
-          >
-            <X className="w-6 h-6" />
-          </button>
-          <img
-            src={buildCloudinaryUrl(activeImage.secureUrl, 1200)}
-            alt={activeImage.altText || product.name}
-            className="max-h-[90vh] max-w-[90vw] object-contain"
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] text-[#78716C] truncate">
+              {activeVariant ? `${product.name} · ${activeVariant.name}` : product.name}
+            </p>
+            <p className="text-sm font-semibold text-[#1C1917] tabular-nums">
+              {formatINR(indicativeTotalPaise)}
+            </p>
+          </div>
+          <WhatsAppOrderButton
+            whatsappNumber={whatsappNumber}
+            productId={product.id}
+            productName={product.name}
+            productSlug={product.slug}
+            productCode={displaySku ?? product.slug.toUpperCase()}
+            variantId={activeVariant?.id}
+            variantLabel={activeVariant?.name}
+            quantity={quantity}
+            unitPricePaise={unitPricePaise}
+            productImageUrl={enquiryPhotoUrl}
+            introTemplate={defaultEnquiryTemplate}
+            mode="order"
+            className="px-4 py-2.5 bg-[#2C1810] text-white text-xs uppercase tracking-wider shrink-0"
           />
         </div>
       ) : null}
