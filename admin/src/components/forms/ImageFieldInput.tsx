@@ -92,7 +92,10 @@ export function ImageFieldInput({
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp,image/avif,image/svg+xml"
-                onChange={(e) => handleUpload(e.target.files)}
+                onChange={(e) => {
+                  void handleUpload(e.target.files);
+                  e.target.value = "";
+                }}
                 className="hidden"
               />
             </label>
