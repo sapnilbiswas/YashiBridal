@@ -298,7 +298,13 @@ export function InfrastructureUsageClient({
             All monitored services are below the {Math.min(...config.warningThresholdsPct)}% early-warning threshold.
           </span>
           <span className="text-[11px] opacity-80">
-            Snapshot: {new Date(overview.generatedAt).toLocaleString("en-IN")}
+            Snapshot:{" "}
+            {new Date(overview.generatedAt).toLocaleString("en-IN", {
+              dateStyle: "medium",
+              timeStyle: "short",
+              timeZone: "Asia/Kolkata",
+            })}{" "}
+            IST
           </span>
         </div>
       )}
