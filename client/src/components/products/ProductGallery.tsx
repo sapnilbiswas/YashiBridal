@@ -65,6 +65,8 @@ export function ProductGallery({
   const [zoomOrigin, setZoomOrigin] = useState({ x: 50, y: 50 });
 
   const stageTouchRef = useRef<{ x: number; y: number } | null>(null);
+  const desktopRailRef = useRef<HTMLDivElement>(null);
+  const mobileStripRef = useRef<HTMLDivElement>(null);
   const thumbRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const mobileThumbRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
@@ -80,14 +82,30 @@ export function ProductGallery({
   }, []);
 
   useEffect(() => {
-    thumbRefs.current[activeImageIdx]?.scrollIntoView?.({
-      block: "nearest",
-      inline: "nearest",
-    });
-    mobileThumbRefs.current[activeImageIdx]?.scrollIntoView?.({
-      block: "nearest",
-      inline: "nearest",
-    });
+    // Scroll only the thumbnail containers horizontally/vertically without scrolling the window
+    const rail = desktopRailRef.current;
+    const deskThumb = thumbRefs.current[activeImageIdx];
+    if (rail && deskThumb && typeof rail.scrollTo === "function") {
+      const top = deskThumb.offsetTop;
+      const bottom = top + deskThumb.offsetHeight;
+      if (top < rail.scrollTop) {
+        rail.scrollTo({ top });
+      } else if (bottom > rail.scrollTop + rail.clientHeight) {
+        rail.scrollTo({ top: bottom - rail.clientHeight });
+      }
+    }
+
+    const strip = mobileStripRef.current;
+    const mobThumb = mobileThumbRefs.current[activeImageIdx];
+    if (strip && mobThumb && typeof strip.scrollTo === "function") {
+      const left = mobThumb.offsetLeft;
+      const right = left + mobThumb.offsetWidth;
+      if (left < strip.scrollLeft) {
+        strip.scrollTo({ left });
+      } else if (right > strip.scrollLeft + strip.clientWidth) {
+        strip.scrollTo({ left: right - strip.clientWidth });
+      }
+    }
   }, [activeImageIdx]);
 
   const activeImage = images[activeImageIdx] ?? images[0]!;
@@ -199,8 +217,9 @@ export function ProductGallery({
         {/* Desktop Vertical Thumbnail Rail */}
         {images.length > 1 ? (
           <div
+            ref={desktopRailRef}
             aria-label="Product thumbnails"
-            className="hidden lg:flex flex-col gap-2 w-[72px] max-h-[clamp(480px,68vh,580px)] overflow-y-auto no-scrollbar shrink-0 py-0.5"
+            className="hidden lg:flex flex-col gap-2 w-[72px] max-h-[clamp(480px,68vh,580px)] overflow-y-auto no-scrollbar shrink-0 py-0.5 relative"
           >
             {images.map((img, idx) => {
               const thumbIsVideo = isVideoMedia(img.secureUrl, img.format);
@@ -312,7 +331,7 @@ export function ProductGallery({
               onTouchEnd={handleTouchEndStage}
               className="relative h-[min(52vh,380px)] sm:h-[480px] lg:h-[clamp(480px,68vh,580px)] w-full bg-[#F4EFE7] border border-[#E7E1D8] overflow-hidden group animate-media-reveal flex items-center justify-center touch-pan-y"
             >
-              {/* Base stage image preserving original aspect ratio via object-contain, scaling immediately on hover with zero flicker */}
+              {/* Stage-sized w-full h-full object-contain so cursor coordinates and transformOrigin share exact coordinate space */}
               <img
                 src={buildCloudinaryUrl(activeImage.secureUrl, 800)}
                 alt={activeImage.altText || productName}
@@ -325,7 +344,7 @@ export function ProductGallery({
                       }
                     : undefined
                 }
-                className="max-w-full max-h-full w-auto h-auto object-contain select-none cursor-zoom-in will-change-transform transition-transform duration-100 ease-out"
+                className="w-full h-full object-contain select-none cursor-zoom-in will-change-transform transition-transform duration-100 ease-out"
               />
 
               {/* Seamless hi-res w_1200 enhancement layer (fades in only once decoded, never hides base image) */}
@@ -344,7 +363,7 @@ export function ProductGallery({
                       transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
                       transform: isHoverZooming ? "scale(2)" : "scale(1)",
                     }}
-                    className="max-w-full max-h-full w-auto h-auto object-contain will-change-transform transition-transform duration-100 ease-out"
+                    className="w-full h-full object-contain will-change-transform transition-transform duration-100 ease-out"
                   />
                 </div>
               ) : null}
@@ -416,8 +435,9 @@ export function ProductGallery({
       {/* Mobile & Tablet Horizontal Thumbnails */}
       {images.length > 1 ? (
         <div
+          ref={mobileStripRef}
           aria-label="Mobile product thumbnails"
-          className="flex lg:hidden gap-2 overflow-x-auto no-scrollbar py-0.5"
+          className="relative flex lg:hidden gap-2 overflow-x-auto no-scrollbar py-0.5"
         >
           {images.map((img, idx) => {
             const thumbIsVideo = isVideoMedia(img.secureUrl, img.format);

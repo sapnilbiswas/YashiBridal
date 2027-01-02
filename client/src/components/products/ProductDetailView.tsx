@@ -323,14 +323,13 @@ export function ProductDetailView({
       });
     }
 
+    const fabricSpecRows = [
+      ...pickSpecEntries(specs, ["fabric", "material", "weave", "lining"]),
+      ...pickSpecEntries(attrs, ["fabric", "material", "weave"]),
+    ];
     const fabricList = [
       ...(product.fabrics ?? []),
-      ...pickSpecEntries(specs, ["fabric", "material", "weave", "lining"]).map(
-        ([k, v]) => `${k}: ${v}`
-      ),
-      ...pickSpecEntries(attrs, ["fabric", "material", "weave"]).map(
-        ([k, v]) => `${k}: ${v}`
-      ),
+      ...fabricSpecRows.map(([k, v]) => `${k}: ${v}`),
     ];
     const uniqueFabrics = Array.from(new Set(fabricList.filter(Boolean)));
     if (uniqueFabrics.length > 0) {
@@ -531,7 +530,9 @@ export function ProductDetailView({
     }
 
     const excludedKeys = new Set(
-      [...craftSpecs, ...dimensionRows, ...customSpecs, ...careRows].map(([k]) => k)
+      [...fabricSpecRows, ...craftSpecs, ...dimensionRows, ...customSpecs, ...careRows].map(
+        ([k]) => k
+      )
     );
     const remainingSpecs = Object.entries(specs).filter(
       ([k, v]) => Boolean(v) && !excludedKeys.has(k)
@@ -569,9 +570,23 @@ export function ProductDetailView({
   }, [product]);
 
   const primaryCollection = product.collections?.[0]?.collection ?? null;
-  const primaryColorLabel = product.primaryShade || product.attributes?.Color || null;
+  const variantColorLabel =
+    activeVariant?.attributes?.Color?.trim() ||
+    activeVariant?.attributes?.color?.trim() ||
+    activeVariant?.attributes?.shade?.trim() ||
+    null;
+  const variantColorHex =
+    activeVariant?.attributes?.colorHex?.trim() ||
+    activeVariant?.attributes?.hex?.trim() ||
+    null;
+  const primaryColorLabel =
+    variantColorLabel || product.primaryShade || product.attributes?.Color || null;
+  const activePrimaryHex = variantColorHex || product.primaryColorHex || null;
+  const showProductSecondary = !variantColorLabel;
   const hasSwatchInfo = Boolean(
-    primaryColorLabel || product.primaryColorHex || product.secondaryColorHex || product.isMulticolour
+    primaryColorLabel ||
+      activePrimaryHex ||
+      (showProductSecondary && (product.secondaryColorHex || product.isMulticolour))
   );
 
   return (
@@ -701,16 +716,18 @@ export function ProductDetailView({
                   <span
                     aria-hidden="true"
                     style={getSwatchStyle({
-                      primaryHex: product.primaryColorHex,
-                      secondaryHex: product.secondaryColorHex,
-                      isDualTone: product.isDualTone,
-                      isMulticolour: product.isMulticolour,
+                      primaryHex: activePrimaryHex,
+                      secondaryHex: showProductSecondary ? product.secondaryColorHex : null,
+                      isDualTone: showProductSecondary ? product.isDualTone : false,
+                      isMulticolour: showProductSecondary ? product.isMulticolour : false,
                     })}
                     className="w-3.5 h-3.5 rounded-full border border-black/20 shrink-0"
                   />
                   <span>
                     {primaryColorLabel || product.primaryColorFamily || "Atelier Shade"}
-                    {product.secondaryShade ? ` & ${product.secondaryShade}` : ""}
+                    {showProductSecondary && product.secondaryShade
+                      ? ` & ${product.secondaryShade}`
+                      : ""}
                   </span>
                 </span>
               ) : null}

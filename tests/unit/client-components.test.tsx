@@ -359,6 +359,8 @@ describe("Client UI Components: ProductDetailView option pricing & photo sync", 
         name: "Deep Maroon — Bespoke Sizing",
         attributes: {
           imageUrl: "https://res.cloudinary.com/demo/image/upload/v1/bridal/maroon.jpg",
+          Color: "Deep Maroon",
+          colorHex: "#5B0E1A",
         },
         priceOverridePaise: 14900000,
       },
@@ -383,12 +385,13 @@ describe("Client UI Components: ProductDetailView option pricing & photo sync", 
     // Select option 2 (Deep Maroon)
     fireEvent.click(screen.getByRole("button", { name: /Deep Maroon — Bespoke Sizing/i }));
 
-    // Gallery main image preserves aspect ratio via w_800,c_limit (uncropped object-contain) & switches photo + SKU
+    // Gallery main image preserves aspect ratio via w_800,c_limit (uncropped object-contain) & switches photo + SKU + shade indicator
     const maroonImg = screen.getByRole("img", { name: "Deep Maroon Lehenga" }) as HTMLImageElement;
     expect(maroonImg.src).toContain("w_800,c_limit");
     expect(maroonImg.src).toContain("maroon.jpg");
     expect(maroonImg.className).toContain("object-contain");
     expect(screen.getByText(/YB-BL-001-MAROON/)).toBeInTheDocument();
+    expect(screen.getByText("Deep Maroon")).toBeInTheDocument();
 
     // Increment requested quantity -> 2 -> indicative total ₹2,98,000
     fireEvent.click(screen.getByRole("button", { name: "Increase requested quantity" }));
@@ -408,6 +411,7 @@ describe("Client UI Components: ProductDetailView option pricing & photo sync", 
       <ProductDetailView
         product={{
           ...detailProduct,
+          specifications: { Embroidery: "Dabka Zardozi", Fabric: "Raw Silk", Origin: "Jaipur" },
           primaryShade: "Sindoori Crimson",
           primaryColorHex: "#9E1B32",
           secondaryShade: "Antique Gold",
@@ -423,11 +427,15 @@ describe("Client UI Components: ProductDetailView option pricing & photo sync", 
       />
     );
 
-    // Factual accordions open cleanly
+    // Factual accordions open cleanly and fabric specifications are not duplicated in Additional Specifications
     const fabricToggle = screen.getByRole("button", { name: /Fabric & Materials/i });
     fireEvent.click(fabricToggle);
     expect(screen.getByText("Raw Silk")).toBeInTheDocument();
     expect(screen.getByText("Organza")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Additional Specifications/i }));
+    expect(screen.getByText("Jaipur")).toBeInTheDocument();
+    expect(screen.queryByText("Fabric: Raw Silk")).toBeInTheDocument();
+    expect(screen.getAllByText("Raw Silk")).toHaveLength(1);
 
     // Initial stage does not preload w_1200 lightbox images
     expect(document.body.innerHTML).not.toContain("w_1200,c_limit");
@@ -441,11 +449,17 @@ describe("Client UI Components: ProductDetailView option pricing & photo sync", 
     expect(dialog).toBeInTheDocument();
     expect(dialog.querySelector("img")!.getAttribute("src")).toContain("w_1200,c_limit");
 
+    // Zoom in retains focus on Zoom in button (never steals focus back to Close button)
     const zoomInBtn = screen.getByRole("button", { name: "Zoom in" });
+    zoomInBtn.focus();
     fireEvent.click(zoomInBtn);
     expect(screen.getByText("1.5x")).toBeInTheDocument();
+    expect(document.activeElement).toBe(zoomInBtn);
 
-    fireEvent.click(screen.getByRole("button", { name: "Next fullscreen image" }));
+    // Rapid double-click on Next button advances without triggering stage zoom
+    const nextBtn = screen.getByRole("button", { name: "Next fullscreen image" });
+    fireEvent.click(nextBtn);
+    fireEvent.dblClick(nextBtn);
     expect(screen.getByText("1.0x")).toBeInTheDocument();
     expect(dialog.querySelector("img")!.getAttribute("src")).toContain("maroon.jpg");
 
