@@ -29,6 +29,9 @@ export function MediaLibraryManager({
 }) {
   const [items, setItems] = useState<MediaRow[]>(initialItems);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<{ completed: number; total: number } | null>(
+    null
+  );
   const [message, setMessage] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -52,15 +55,20 @@ export function MediaLibraryManager({
   const handleUploadFiles = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
     setUploading(true);
+    setUploadProgress({ completed: 0, total: files.length });
     setMessage("");
     try {
-      await uploadFilesToCloudinary(files, { folder: "yashibridal/products" });
+      const uploaded = await uploadFilesToCloudinary(files, {
+        folder: "yashibridal/products",
+        onProgress: (p) => setUploadProgress({ completed: p.completed, total: p.total }),
+      });
       await reload();
-      setMessage("Uploaded asset(s) successfully.");
+      setMessage(`Uploaded ${uploaded.length} asset(s) successfully.`);
     } catch (err) {
       setMessage(err instanceof Error ? err.message : "Upload failed.");
     } finally {
       setUploading(false);
+      setUploadProgress(null);
     }
   };
 
@@ -103,10 +111,15 @@ export function MediaLibraryManager({
         actions={
           <label className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-[#2C1810] dark:bg-[#C8A074] text-white dark:text-[#0B0D11] text-xs font-medium cursor-pointer">
             <Upload className="w-3.5 h-3.5" />
-            {uploading ? "Uploading..." : "Upload Media"}
+            {uploading && uploadProgress
+              ? `Uploading (${uploadProgress.completed}/${uploadProgress.total})...`
+              : uploading
+                ? "Uploading..."
+                : "Upload Media"}
             <input
               type="file"
               multiple
+              disabled={uploading}
               accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm,video/quicktime"
               onChange={(e) => {
                 void handleUploadFiles(e.target.files);

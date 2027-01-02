@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -116,9 +116,20 @@ export function ProductEditor({
   const { pushToast } = useAdminToast();
   const isEditing = Boolean(initialProduct);
 
-  const [dirty, setDirty] = useState(false);
+  const editRevisionRef = useRef(0);
+  const [dirty, setDirtyState] = useState(false);
+  const setDirty = (nextDirty: boolean) => {
+    if (nextDirty) {
+      editRevisionRef.current += 1;
+    }
+    setDirtyState(nextDirty);
+  };
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<{
+    completed: number;
+    total: number;
+  } | null>(null);
   const [dragActive, setDragActive] = useState(false);
   const [validationError, setValidationError] = useState("");
   const [attrFilter, setAttrFilter] = useState("");
@@ -241,12 +252,14 @@ export function ProductEditor({
   };
 
   const handleUploadFiles = async (files: FileList | null) => {
-    if (!files || files.length === 0) return;
+    if (!files || files.length === 0 || saving || uploading) return;
     setUploading(true);
+    setUploadProgress({ completed: 0, total: files.length });
     try {
       const assets = await uploadFilesToCloudinary(files, {
         folder: "yashibridal/products",
         altTextFallback: name || "Yashi Bridal Couture",
+        onProgress: (p) => setUploadProgress({ completed: p.completed, total: p.total }),
       });
       setDirty(true);
       setImages((prev) => [
@@ -263,6 +276,7 @@ export function ProductEditor({
       pushToast("error", err instanceof Error ? err.message : "Upload failed");
     } finally {
       setUploading(false);
+      setUploadProgress(null);
     }
   };
 
@@ -308,6 +322,7 @@ export function ProductEditor({
     }
 
     const nextActive = publishOverride !== undefined ? publishOverride : isActive;
+    const submittedRevision = editRevisionRef.current;
     setIsActive(nextActive);
     setSaving(true);
 
@@ -400,17 +415,28 @@ export function ProductEditor({
         return;
       }
 
-      const json = (await res.json()) as { item: { id: string } };
+      await res.json().catch(() => null);
+      if (editRevisionRef.current !== submittedRevision) {
+        pushToast(
+          "info",
+          "Saved previous snapshot — new edits were made during save, so the editor remained open."
+        );
+        router.refresh();
+        return;
+      }
       setDirty(false);
       pushToast(
         "success",
-        nextActive ? "Product published & storefront revalidated." : "Product draft saved."
+        isEditing
+          ? nextActive
+            ? "Product updated & published."
+            : "Product changes saved as draft."
+          : nextActive
+            ? "Product created & published."
+            : "Product draft created."
       );
-      if (!isEditing) {
-        router.push(`/products/${json.item.id}`);
-      } else {
-        router.refresh();
-      }
+      router.push("/products");
+      router.refresh();
     } finally {
       setSaving(false);
     }
@@ -459,7 +485,7 @@ export function ProductEditor({
             type="button"
             variant="outline"
             size="sm"
-            disabled={saving}
+            disabled={saving || uploading}
             onClick={() => void saveProduct(false)}
           >
             Save Draft
@@ -468,6 +494,7 @@ export function ProductEditor({
             type="button"
             variant="primary"
             size="sm"
+            disabled={uploading}
             loading={saving}
             onClick={() => void saveProduct(true)}
           >
@@ -582,13 +609,15 @@ export function ProductEditor({
               <div
                 onDragOver={(e) => {
                   e.preventDefault();
-                  setDragActive(true);
+                  if (!saving && !uploading) setDragActive(true);
                 }}
                 onDragLeave={() => setDragActive(false)}
                 onDrop={(e) => {
                   e.preventDefault();
                   setDragActive(false);
-                  void handleUploadFiles(e.dataTransfer.files);
+                  if (!saving && !uploading) {
+                    void handleUploadFiles(e.dataTransfer.files);
+                  }
                 }}
                 className={`border-2 border-dashed rounded-xl p-5 text-center transition-colors ${
                   dragActive
@@ -601,13 +630,33 @@ export function ProductEditor({
                   Drag and drop product photos or showcase videos here
                 </p>
                 <p className="text-[11px] text-slate-500 mt-0.5 mb-3">
-                  Supports JPG, PNG, WebP, AVIF, MP4, WebM via direct Cloudinary upload
+                  Images are auto-optimized before concurrent upload · JPG, PNG, WebP, AVIF, MP4, WebM
                 </p>
+                {uploadProgress ? (
+                  <div className="max-w-xs mx-auto mb-3 space-y-1">
+                    <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                      <div
+                        className="h-full bg-[#A67C52] transition-all duration-200"
+                        style={{
+                          width: `${Math.max(12, Math.round((uploadProgress.completed / Math.max(1, uploadProgress.total)) * 100))}%`,
+                        }}
+                      />
+                    </div>
+                    <p className="text-[11px] text-slate-600 dark:text-slate-300 tabular-nums">
+                      Uploaded {uploadProgress.completed} of {uploadProgress.total}
+                    </p>
+                  </div>
+                ) : null}
                 <label className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#13161D] text-xs font-medium cursor-pointer hover:bg-slate-50">
-                  {uploading ? "Uploading..." : "Select Files"}
+                  {uploading && uploadProgress
+                    ? `Uploading (${uploadProgress.completed}/${uploadProgress.total})...`
+                    : uploading
+                      ? "Uploading..."
+                      : "Select Files"}
                   <input
                     type="file"
                     multiple
+                    disabled={uploading || saving}
                     accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm,video/quicktime"
                     onChange={(e) => {
                       void handleUploadFiles(e.target.files);

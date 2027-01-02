@@ -334,6 +334,8 @@ export function ProductGallery({
               {/* Stage-sized w-full h-full object-contain so cursor coordinates and transformOrigin share exact coordinate space */}
               <img
                 src={buildCloudinaryUrl(activeImage.secureUrl, 800)}
+                fetchPriority="high"
+                decoding="async"
                 alt={activeImage.altText || productName}
                 onClick={openLightbox}
                 style={

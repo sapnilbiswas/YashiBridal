@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   useReactTable,
@@ -83,6 +83,25 @@ export function ProductsManager({
   const [totalCount, setTotalCount] = useState(total);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(initialTotalPages);
+
+  const isFirstSyncRef = useRef(true);
+
+  useEffect(() => {
+    if (isFirstSyncRef.current) {
+      isFirstSyncRef.current = false;
+      return;
+    }
+    setProducts(initialProducts);
+    setTotalCount(total);
+    setTotalPages(initialTotalPages);
+    setSearch("");
+    setStatusFilter("ALL");
+    setCategoryFilter("");
+    setCollectionFilter("");
+    setSort("updated_desc");
+    setPage(1);
+    setSelectedIds([]);
+  }, [initialProducts, total, initialTotalPages]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [categoryFilter, setCategoryFilter] = useState("");
