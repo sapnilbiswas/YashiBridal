@@ -108,7 +108,10 @@ export function MediaLibraryManager({
               type="file"
               multiple
               accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm,video/quicktime"
-              onChange={(e) => void handleUploadFiles(e.target.files)}
+              onChange={(e) => {
+                void handleUploadFiles(e.target.files);
+                e.target.value = "";
+              }}
               className="hidden"
             />
           </label>

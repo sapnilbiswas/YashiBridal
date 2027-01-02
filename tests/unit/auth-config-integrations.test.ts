@@ -240,4 +240,64 @@ describe("@repo/integrations/cloudinary & revalidation", () => {
     expect(sentHeaders["x-revalidation-timestamp"]).toMatch(/^\d+$/);
     expect(sentHeaders["x-revalidation-signature"]).toMatch(/^sha256=[a-f0-9]{64}$/);
   });
+
+  it("uploadFilesToCloudinary includes signed allowed_formats in FormData and surfaces API errors", async () => {
+    const { uploadFilesToCloudinary } = await import(
+      "../../admin/src/lib/cloudinary-upload"
+    );
+
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            cloudName: "demo_cloud",
+            apiKey: "123456",
+            timestamp: 1798881401,
+            folder: "yashibridal/products",
+            signature: "abc123def456abc123def456abc123def456abc1",
+            allowedFormats: ["jpg", "png", "webp"],
+            maxFileSizeBytes: 50_000_000,
+          }),
+          { status: 200 }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            public_id: "yashibridal/products/sample_1",
+            secure_url: "https://res.cloudinary.com/demo_cloud/image/upload/v1/sample_1.png",
+            width: 800,
+            height: 1000,
+            format: "png",
+            bytes: 12345,
+          }),
+          { status: 200 }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ item: { id: "img_1" } }), { status: 201 })
+      );
+
+    const file = new File([new Uint8Array([1, 2, 3])], "bridal-test.png", {
+      type: "image/png",
+    });
+
+    const assets = await uploadFilesToCloudinary([file], {
+      folder: "yashibridal/products",
+      altTextFallback: "Bridal test",
+    });
+
+    expect(assets).toHaveLength(1);
+    expect(assets[0]?.cloudinaryPublicId).toBe("yashibridal/products/sample_1");
+
+    const uploadCall = fetchSpy.mock.calls[1]!;
+    expect(uploadCall[0]).toBe("https://api.cloudinary.com/v1_1/demo_cloud/auto/upload");
+    const sentForm = (uploadCall[1] as RequestInit).body as FormData;
+    expect(sentForm.get("allowed_formats")).toBe("jpg,png,webp");
+    expect(sentForm.get("folder")).toBe("yashibridal/products");
+    expect(sentForm.get("timestamp")).toBe("1798881401");
+    expect(sentForm.get("api_key")).toBe("123456");
+    expect(sentForm.get("signature")).toBe("abc123def456abc123def456abc123def456abc1");
+  });
 });

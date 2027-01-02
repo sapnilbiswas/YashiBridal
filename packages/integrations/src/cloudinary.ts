@@ -28,7 +28,7 @@ export interface SignedUploadParams {
   maxFileSizeBytes: number;
 }
 
-const ALLOWED_IMAGE_FORMATS = ["jpg", "jpeg", "png", "webp", "avif", "mp4", "webm", "mov"];
+const ALLOWED_IMAGE_FORMATS = ["jpg", "jpeg", "png", "webp", "avif", "svg", "mp4", "webm", "mov"];
 const MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB max media upload (images & short showcase videos)
 
 export function generateSignedUploadParams(
