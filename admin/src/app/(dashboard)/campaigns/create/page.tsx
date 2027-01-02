@@ -11,7 +11,7 @@ import { CampaignWizard } from "@/components/campaigns/CampaignWizard";
 export const dynamic = "force-dynamic";
 
 export default async function CreateCampaignPage() {
-  await requireDashboardUser(["CAMPAIGN_MANAGER"]);
+  await requireDashboardUser(["ADMIN", "CAMPAIGN_MANAGER"]);
   const [templates, tags, segments, settings] = await Promise.all([
     listTemplates(true),
     listContactTags(),

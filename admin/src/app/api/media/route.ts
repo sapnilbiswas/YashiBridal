@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  return withAdminApiAuth(req.headers, ["CATALOG_MANAGER"], async (user) => {
+  return withAdminApiAuth(req.headers, ["ADMIN", "CATALOG_MANAGER"], async (user) => {
     const body = await req.json();
     const item = await registerUploadedMedia(body, user);
     return NextResponse.json({ item }, { status: 201 });

@@ -7,7 +7,7 @@ import {
 import { withAdminApiAuth } from "../../../../lib/admin-auth";
 
 export async function GET(req: NextRequest) {
-  return withAdminApiAuth(req.headers, undefined, async () => {
+  return withAdminApiAuth(req.headers, ["CATALOG_MANAGER", "ANALYST"], async () => {
     const items = await listSearchSynonymRules();
     return NextResponse.json({ items });
   });

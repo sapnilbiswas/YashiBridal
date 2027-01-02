@@ -3,7 +3,7 @@ import { generateSignedUploadParams, getCloudinaryStatus } from "@repo/integrati
 import { withAdminApiAuth } from "@/lib/admin-auth";
 
 export async function POST(req: NextRequest) {
-  return withAdminApiAuth(req.headers, ["CATALOG_MANAGER"], async () => {
+  return withAdminApiAuth(req.headers, ["ADMIN", "CATALOG_MANAGER"], async () => {
     const status = getCloudinaryStatus();
     if (!status.configured) {
       return NextResponse.json(

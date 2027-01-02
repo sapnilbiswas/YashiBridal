@@ -15,7 +15,7 @@ export default async function EditProductPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requireDashboardUser(["CATALOG_MANAGER"]);
+  await requireDashboardUser(["ADMIN", "CATALOG_MANAGER"]);
   const { id } = await params;
 
   const [item, categories, collections] = await Promise.all([

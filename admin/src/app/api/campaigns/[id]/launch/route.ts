@@ -9,7 +9,7 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  return withAdminApiAuth(req.headers, ["CAMPAIGN_MANAGER"], async (user) => {
+  return withAdminApiAuth(req.headers, ["ADMIN", "CAMPAIGN_MANAGER"], async (user) => {
     const { id } = await params;
     const body = launchCampaignSchema.parse(await req.json());
     const idempotencyKey = req.headers.get("x-idempotency-key") ?? undefined;

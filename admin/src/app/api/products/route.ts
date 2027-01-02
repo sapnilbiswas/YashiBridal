@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  return withAdminApiAuth(req.headers, ["CATALOG_MANAGER"], async (user) => {
+  return withAdminApiAuth(req.headers, ["ADMIN", "CATALOG_MANAGER"], async (user) => {
     const body = await req.json();
     const product = await createProduct(body, user);
     return NextResponse.json({ item: product }, { status: 201 });

@@ -1,5 +1,6 @@
 export type AdminRole =
   | "SUPER_ADMIN"
+  | "ADMIN"
   | "CATALOG_MANAGER"
   | "CAMPAIGN_MANAGER"
   | "ANALYST";

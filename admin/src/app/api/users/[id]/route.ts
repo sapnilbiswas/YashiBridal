@@ -6,7 +6,7 @@ import { withAdminApiAuth } from "@/lib/admin-auth";
 
 const updateAdminUserSchema = z.object({
   name: z.string().trim().min(2).max(100).optional(),
-  role: z.enum(["SUPER_ADMIN", "CATALOG_MANAGER", "CAMPAIGN_MANAGER", "ANALYST"]).optional(),
+  role: z.enum(["SUPER_ADMIN", "ADMIN", "CATALOG_MANAGER", "CAMPAIGN_MANAGER", "ANALYST"]).optional(),
   isActive: z.boolean().optional(),
 });
 

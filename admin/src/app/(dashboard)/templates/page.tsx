@@ -6,7 +6,7 @@ import { TemplatesManager } from "@/components/templates/TemplatesManager";
 export const dynamic = "force-dynamic";
 
 export default async function AdminTemplatesPage() {
-  await requireDashboardUser(["CAMPAIGN_MANAGER", "ANALYST"]);
+  await requireDashboardUser(["ADMIN", "CAMPAIGN_MANAGER", "ANALYST"]);
   const items = await listTemplates(false);
 
   return (

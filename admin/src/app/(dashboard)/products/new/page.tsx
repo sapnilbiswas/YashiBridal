@@ -6,7 +6,7 @@ import { ProductEditor } from "@/components/products/ProductEditor";
 export const dynamic = "force-dynamic";
 
 export default async function NewProductPage() {
-  await requireDashboardUser(["CATALOG_MANAGER"]);
+  await requireDashboardUser(["ADMIN", "CATALOG_MANAGER"]);
   const [categories, collections] = await Promise.all([
     listAdminCategories(),
     listAdminCollections(),

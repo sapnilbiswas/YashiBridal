@@ -11,7 +11,7 @@ export default async function CampaignDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requireDashboardUser(["CAMPAIGN_MANAGER", "ANALYST"]);
+  await requireDashboardUser(["ADMIN", "CAMPAIGN_MANAGER", "ANALYST"]);
   const { id } = await params;
 
   const [analytics, recipients] = await Promise.all([

@@ -6,7 +6,7 @@ import { CategoriesManager } from "@/components/products/CategoriesManager";
 export const dynamic = "force-dynamic";
 
 export default async function AdminCategoriesPage() {
-  await requireDashboardUser(["CATALOG_MANAGER"]);
+  await requireDashboardUser(["ADMIN", "CATALOG_MANAGER"]);
   const [items, mediaRes] = await Promise.all([
     listAdminCategories(false),
     listMediaLibrary({ page: 1, pageSize: 40, mediaType: "image" }),

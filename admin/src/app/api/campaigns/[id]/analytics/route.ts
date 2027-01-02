@@ -6,7 +6,7 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  return withAdminApiAuth(req.headers, ["CAMPAIGN_MANAGER", "ANALYST"], async () => {
+  return withAdminApiAuth(req.headers, ["ADMIN", "CAMPAIGN_MANAGER", "ANALYST"], async () => {
     const { id } = await params;
     const data = await getCampaignAnalytics(id);
     if (!data) {

@@ -55,10 +55,16 @@ export function CommandPalette({
   open,
   onClose,
   navEntries,
+  canManageCatalog = true,
+  canManageCampaigns = true,
+  canManageStorefront = true,
 }: {
   open: boolean;
   onClose: () => void;
   navEntries: CommandNavEntry[];
+  canManageCatalog?: boolean;
+  canManageCampaigns?: boolean;
+  canManageStorefront?: boolean;
 }) {
   const router = useRouter();
   const { theme, toggleTheme } = useAdminTheme();
@@ -138,30 +144,38 @@ export function CommandPalette({
     const list: PaletteRow[] = [];
 
     const quickActions: PaletteRow[] = [
-      {
-        id: "act-new-product",
-        group: "Quick Actions",
-        title: "Create New Product",
-        subtitle: "Open two-column product editor",
-        kind: "action",
-        onSelect: () => {
-          recordRecent("Create New Product");
-          router.push("/products/new");
-          onClose();
-        },
-      },
-      {
-        id: "act-new-campaign",
-        group: "Quick Actions",
-        title: "New WhatsApp Campaign",
-        subtitle: "Launch 7-step campaign wizard",
-        kind: "action",
-        onSelect: () => {
-          recordRecent("New WhatsApp Campaign");
-          router.push("/campaigns/create");
-          onClose();
-        },
-      },
+      ...(canManageCatalog
+        ? [
+            {
+              id: "act-new-product",
+              group: "Quick Actions",
+              title: "Create New Product",
+              subtitle: "Open two-column product editor",
+              kind: "action" as const,
+              onSelect: () => {
+                recordRecent("Create New Product");
+                router.push("/products/new");
+                onClose();
+              },
+            },
+          ]
+        : []),
+      ...(canManageCampaigns
+        ? [
+            {
+              id: "act-new-campaign",
+              group: "Quick Actions",
+              title: "New WhatsApp Campaign",
+              subtitle: "Launch 7-step campaign wizard",
+              kind: "action" as const,
+              onSelect: () => {
+                recordRecent("New WhatsApp Campaign");
+                router.push("/campaigns/create");
+                onClose();
+              },
+            },
+          ]
+        : []),
       {
         id: "act-toggle-theme",
         group: "Quick Actions",
@@ -173,21 +187,25 @@ export function CommandPalette({
           onClose();
         },
       },
-      {
-        id: "act-purge-cache",
-        group: "Quick Actions",
-        title: "Purge Storefront Cache",
-        subtitle: "Revalidate homepage, categories & products",
-        kind: "action",
-        onSelect: async () => {
-          onClose();
-          const res = await fetch("/api/settings/revalidate", { method: "POST" });
-          pushToast(
-            res.ok ? "success" : "error",
-            res.ok ? "Storefront cache purged." : "Cache purge failed."
-          );
-        },
-      },
+      ...(canManageStorefront
+        ? [
+            {
+              id: "act-purge-cache",
+              group: "Quick Actions",
+              title: "Purge Storefront Cache",
+              subtitle: "Revalidate homepage, categories & products",
+              kind: "action" as const,
+              onSelect: async () => {
+                onClose();
+                const res = await fetch("/api/settings/revalidate", { method: "POST" });
+                pushToast(
+                  res.ok ? "success" : "error",
+                  res.ok ? "Storefront cache purged." : "Cache purge failed."
+                );
+              },
+            },
+          ]
+        : []),
     ];
 
     for (const p of results.products) {

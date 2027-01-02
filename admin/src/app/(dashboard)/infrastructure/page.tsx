@@ -6,12 +6,7 @@ import { InfrastructureUsageClient } from "@/components/infrastructure/Infrastru
 export const dynamic = "force-dynamic";
 
 export default async function InfrastructureUsagePage() {
-  const user = await requireDashboardUser([
-    "SUPER_ADMIN",
-    "ANALYST",
-    "CAMPAIGN_MANAGER",
-    "CATALOG_MANAGER",
-  ]);
+  const user = await requireDashboardUser(["SUPER_ADMIN"]);
   const overview = await getInfrastructureUsageOverview();
 
   return (

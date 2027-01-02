@@ -15,7 +15,7 @@ interface AdminUserRow {
   createdAt: string;
 }
 
-const ROLES: AdminRole[] = ["SUPER_ADMIN", "CATALOG_MANAGER", "CAMPAIGN_MANAGER", "ANALYST"];
+const ROLES: AdminRole[] = ["SUPER_ADMIN", "ADMIN", "CATALOG_MANAGER", "CAMPAIGN_MANAGER", "ANALYST"];
 
 export function UsersManager({
   currentUserId,

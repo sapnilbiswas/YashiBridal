@@ -6,7 +6,7 @@ import { SegmentsManager } from "@/components/contacts/SegmentsManager";
 export const dynamic = "force-dynamic";
 
 export default async function AdminSegmentsPage() {
-  await requireDashboardUser(["CAMPAIGN_MANAGER", "ANALYST"]);
+  await requireDashboardUser(["ADMIN", "CAMPAIGN_MANAGER", "ANALYST"]);
   const [segments, tags] = await Promise.all([
     listSegmentsWithCounts(),
     listContactTags(),

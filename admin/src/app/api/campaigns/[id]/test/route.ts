@@ -6,7 +6,7 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  return withAdminApiAuth(req.headers, ["CAMPAIGN_MANAGER"], async (user) => {
+  return withAdminApiAuth(req.headers, ["ADMIN", "CAMPAIGN_MANAGER"], async (user) => {
     const { id } = await params;
     const body = await req.json();
     const result = await sendCampaignTestMessage(id, body, user);

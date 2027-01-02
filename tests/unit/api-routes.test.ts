@@ -298,4 +298,145 @@ describe("Next.js API Route Handlers (client & admin)", () => {
     expect(debugRes.status).toBe(200);
     expect(debugMock).toHaveBeenCalledWith("emerald");
   });
+
+  it("grants ADMIN access to Catalogue & Marketing APIs while denying Storefront & Super Admin APIs with 403", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const actualAuth = await vi.importActual<typeof import("@repo/auth")>("@repo/auth");
+    const requireSession = vi.fn().mockImplementation(
+      async (hdrs: Headers, allowedRoles?: string[]) => {
+        const role = (hdrs.get("x-test-role") || "ADMIN") as import("@repo/types").AdminRole;
+        if (
+          allowedRoles &&
+          !actualAuth.hasAdminPermission(role, allowedRoles as import("@repo/types").AdminRole[])
+        ) {
+          throw new actualAuth.ForbiddenError("Insufficient permissions");
+        }
+        return { id: "admin_staff", email: "staff@yashi.in", name: "Staff Admin", role };
+      }
+    );
+
+    vi.doMock("@repo/auth", () => ({
+      ...actualAuth,
+      requireAdminSession: requireSession,
+    }));
+
+    vi.doMock("@repo/services", () => ({
+      getAdminSearchOverview: vi.fn().mockResolvedValue({}),
+      listSearchColorDefinitions: vi.fn().mockResolvedValue([]),
+      listSearchSynonymRules: vi.fn().mockResolvedValue([]),
+      rebuildAllSearchIndices: vi.fn().mockResolvedValue({}),
+      retryFailedSearchSyncJobs: vi.fn(),
+      debugSearchRelevance: vi.fn(),
+    }));
+
+    const { withAdminApiAuth } = await import("../../admin/src/lib/admin-auth");
+    const adminHeaders = new Headers({ "x-test-role": "ADMIN" });
+    const superHeaders = new Headers({ "x-test-role": "SUPER_ADMIN" });
+
+    // 1. Runtime check of withAdminApiAuth enforcement for ADMIN vs SUPER_ADMIN
+    const allowedRes = await withAdminApiAuth(
+      adminHeaders,
+      ["ADMIN", "CATALOG_MANAGER"],
+      async () => Response.json({ ok: true })
+    );
+    expect(allowedRes.status).toBe(200);
+
+    const deniedStorefrontRes = await withAdminApiAuth(
+      adminHeaders,
+      ["SUPER_ADMIN", "CATALOG_MANAGER"],
+      async () => Response.json({ ok: true })
+    );
+    expect(deniedStorefrontRes.status).toBe(403);
+
+    const deniedSuperRes = await withAdminApiAuth(
+      adminHeaders,
+      ["SUPER_ADMIN"],
+      async () => Response.json({ ok: true })
+    );
+    expect(deniedSuperRes.status).toBe(403);
+
+    const superAllowedRes = await withAdminApiAuth(
+      superHeaders,
+      ["CATALOG_MANAGER"],
+      async () => Response.json({ ok: true })
+    );
+    expect(superAllowedRes.status).toBe(200);
+
+    // 2. Runtime execution of search routes (relative @repo imports)
+    const { GET: getColors } = await import("../../admin/src/app/api/search/colors/route");
+    expect(
+      (await getColors(new NextRequest("http://localhost:3001/api/search/colors", { headers: adminHeaders }))).status
+    ).toBe(200);
+
+    const { GET: getSynonyms } = await import("../../admin/src/app/api/search/synonyms/route");
+    expect(
+      (await getSynonyms(new NextRequest("http://localhost:3001/api/search/synonyms", { headers: adminHeaders }))).status
+    ).toBe(403);
+
+    const { GET: getOverview } = await import("../../admin/src/app/api/search/overview/route");
+    expect(
+      (await getOverview(new NextRequest("http://localhost:3001/api/search/overview", { headers: adminHeaders }))).status
+    ).toBe(403);
+
+    const { POST: postReindex } = await import("../../admin/src/app/api/search/reindex/route");
+    expect(
+      (
+        await postReindex(
+          new NextRequest("http://localhost:3001/api/search/reindex", {
+            method: "POST",
+            headers: { "x-test-role": "ADMIN", "content-type": "application/json" },
+            body: JSON.stringify({ action: "rebuild" }),
+          })
+        )
+      ).status
+    ).toBe(403);
+
+    // 3. Exhaustive guard check across Storefront, Super Admin, Catalogue & Marketing route files
+    const readAdminFile = (relPath: string) =>
+      fs.readFileSync(path.resolve(process.cwd(), "admin/src", relPath), "utf8");
+
+    const blockedForAdminFiles = [
+      "app/(dashboard)/appearance/page.tsx",
+      "app/(dashboard)/seo/page.tsx",
+      "app/(dashboard)/search/page.tsx",
+      "app/(dashboard)/settings/page.tsx",
+      "app/(dashboard)/users/page.tsx",
+      "app/(dashboard)/infrastructure/page.tsx",
+      "app/(dashboard)/audit-logs/page.tsx",
+      "app/api/seo/route.ts",
+      "app/api/settings/route.ts",
+      "app/api/settings/revalidate/route.ts",
+      "app/api/users/route.ts",
+      "app/api/users/[id]/route.ts",
+      "app/api/infrastructure/route.ts",
+      "app/api/audit-logs/route.ts",
+    ];
+    for (const file of blockedForAdminFiles) {
+      const content = readAdminFile(file);
+      expect(content).not.toMatch(/(requireDashboardUser\(|withAdminApiAuth\([^,]+,)\s*\[[^\]]*["']ADMIN["']/);
+      expect(content).not.toMatch(/(requireDashboardUser\(\s*\)|withAdminApiAuth\([^,]+,\s*undefined)/);
+    }
+
+    const allowedForAdminFiles = [
+      "app/(dashboard)/analytics/page.tsx",
+      "app/(dashboard)/products/page.tsx",
+      "app/(dashboard)/categories/page.tsx",
+      "app/(dashboard)/collections/page.tsx",
+      "app/(dashboard)/media/page.tsx",
+      "app/(dashboard)/colors/page.tsx",
+      "app/(dashboard)/contacts/page.tsx",
+      "app/(dashboard)/campaigns/page.tsx",
+      "app/(dashboard)/campaigns/create/page.tsx",
+      "app/api/products/route.ts",
+      "app/api/upload-signature/route.ts",
+      "app/api/contacts/route.ts",
+      "app/api/campaigns/route.ts",
+      "app/api/templates/route.ts",
+    ];
+    for (const file of allowedForAdminFiles) {
+      const content = readAdminFile(file);
+      expect(content).toMatch(/(requireDashboardUser\(|withAdminApiAuth\([^,]+,)\s*\[[^\]]*["']ADMIN["']/);
+    }
+  });
 });

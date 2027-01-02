@@ -8,7 +8,7 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  return withAdminApiAuth(req.headers, ["CAMPAIGN_MANAGER", "ANALYST"], async () => {
+  return withAdminApiAuth(req.headers, ["ADMIN", "CAMPAIGN_MANAGER", "ANALYST"], async () => {
     const { id } = await params;
     const data = await getCampaignAnalytics(id);
     if (!data) {
@@ -22,7 +22,7 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  return withAdminApiAuth(req.headers, ["CAMPAIGN_MANAGER"], async () => {
+  return withAdminApiAuth(req.headers, ["ADMIN", "CAMPAIGN_MANAGER"], async () => {
     const { id } = await params;
     const existing = await prisma.campaign.findUnique({ where: { id } });
     if (!existing) {

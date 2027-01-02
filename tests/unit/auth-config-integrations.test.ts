@@ -18,8 +18,12 @@ import {
 import { triggerStorefrontRevalidation } from "@repo/integrations/revalidation";
 
 describe("@repo/auth: RBAC & authorization errors", () => {
-  it("grants SUPER_ADMIN universal access and enforces scoped roles", () => {
+  it("grants SUPER_ADMIN universal access and enforces scoped roles including ADMIN", () => {
     expect(hasAdminPermission("SUPER_ADMIN", ["ANALYST"])).toBe(true);
+    expect(hasAdminPermission("ADMIN", ["ADMIN", "CATALOG_MANAGER"])).toBe(true);
+    expect(hasAdminPermission("ADMIN", ["ADMIN", "CAMPAIGN_MANAGER"])).toBe(true);
+    expect(hasAdminPermission("ADMIN", ["CATALOG_MANAGER"])).toBe(false);
+    expect(hasAdminPermission("ADMIN", ["SUPER_ADMIN"])).toBe(false);
     expect(hasAdminPermission("CAMPAIGN_MANAGER", ["CAMPAIGN_MANAGER"])).toBe(true);
     expect(hasAdminPermission("ANALYST", ["CATALOG_MANAGER", "CAMPAIGN_MANAGER"])).toBe(false);
     expect(hasAdminPermission("CATALOG_MANAGER")).toBe(true);

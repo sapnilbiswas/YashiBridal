@@ -24,8 +24,16 @@ import { requireDashboardUser } from "@/lib/admin-auth";
 
 export const dynamic = "force-dynamic";
 
-export default async function DashboardPage() {
-  await requireDashboardUser();
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const user = await requireDashboardUser();
+  const resolvedParams = searchParams ? await searchParams : {};
+  const forbiddenNotice = resolvedParams.forbidden === "1";
+  const canManageStorefront =
+    user.role === "SUPER_ADMIN" || user.role === "CATALOG_MANAGER";
   const data = await getAdminDashboardOverview(30);
 
   const primaryKpis = [
@@ -89,6 +97,14 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-6">
+      {forbiddenNotice ? (
+        <div
+          role="alert"
+          className="rounded-lg border border-amber-300 dark:border-amber-800/70 bg-amber-50 dark:bg-amber-950/40 px-4 py-3 text-xs text-amber-900 dark:text-amber-200"
+        >
+          Your administrator role does not have access to Storefront or Super Admin settings. Contact the store owner if you need elevated permissions.
+        </div>
+      ) : null}
       <PageHeader
         eyebrow="Operations Overview"
         title="Yashi Bridal Command Center"
@@ -101,18 +117,22 @@ export default async function DashboardPage() {
             >
               <Plus className="w-3.5 h-3.5" /> New Product
             </Link>
-            <Link
-              href="/appearance"
-              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#13161D] text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
-            >
-              <Palette className="w-3.5 h-3.5" /> Homepage Sections
-            </Link>
-            <Link
-              href="/seo"
-              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#13161D] text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
-            >
-              <Globe className="w-3.5 h-3.5" /> SEO Report
-            </Link>
+            {canManageStorefront ? (
+              <>
+                <Link
+                  href="/appearance"
+                  className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#13161D] text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                >
+                  <Palette className="w-3.5 h-3.5" /> Homepage Sections
+                </Link>
+                <Link
+                  href="/seo"
+                  className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#13161D] text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                >
+                  <Globe className="w-3.5 h-3.5" /> SEO Report
+                </Link>
+              </>
+            ) : null}
             <Link
               href="/campaigns/create"
               className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-[#2C1810] dark:bg-[#C8A074] text-white dark:text-[#0B0D11] text-xs font-medium hover:opacity-95 transition-opacity"
