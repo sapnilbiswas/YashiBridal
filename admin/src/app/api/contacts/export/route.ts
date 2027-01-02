@@ -3,7 +3,7 @@ import { exportContactsCsv } from "@repo/services";
 import { withAdminApiAuth } from "@/lib/admin-auth";
 
 export async function GET(req: NextRequest) {
-  return withAdminApiAuth(req.headers, ["SUPER_ADMIN", "CAMPAIGN_MANAGER"], async (user) => {
+  return withAdminApiAuth(req.headers, ["SUPER_ADMIN", "ADMIN", "CAMPAIGN_MANAGER"], async (user) => {
     const query = Object.fromEntries(req.nextUrl.searchParams.entries());
     const csv = await exportContactsCsv(query, user);
     return new NextResponse(csv, {

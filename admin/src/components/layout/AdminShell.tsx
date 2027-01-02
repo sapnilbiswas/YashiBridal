@@ -47,12 +47,20 @@ interface NavItemConfig {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   matchPaths?: string[];
+  allowedRoles?: AdminRole[];
 }
 
 interface NavGroupConfig {
   id: string;
   label: string;
+  allowedRoles?: AdminRole[];
   items: NavItemConfig[];
+}
+
+function canRoleAccess(role: AdminRole, allowedRoles?: readonly AdminRole[]): boolean {
+  if (role === "SUPER_ADMIN") return true;
+  if (!allowedRoles || allowedRoles.length === 0) return true;
+  return allowedRoles.includes(role);
 }
 
 const NAV_GROUPS: NavGroupConfig[] = [
@@ -61,50 +69,54 @@ const NAV_GROUPS: NavGroupConfig[] = [
     label: "Overview",
     items: [
       { href: "/", label: "Dashboard", icon: LayoutDashboard },
-      { href: "/analytics", label: "Analytics", icon: BarChart3 },
+      { href: "/analytics", label: "Analytics", icon: BarChart3, allowedRoles: ["ADMIN", "ANALYST"] },
     ],
   },
   {
     id: "catalogue",
     label: "Catalogue",
+    allowedRoles: ["ADMIN", "CATALOG_MANAGER", "ANALYST"],
     items: [
-      { href: "/products", label: "Products", icon: Package },
-      { href: "/categories", label: "Categories", icon: FolderTree },
-      { href: "/collections", label: "Collections", icon: Layers },
-      { href: "/media", label: "Media library", icon: ImageIcon },
-      { href: "/attributes", label: "Product attributes", icon: SlidersHorizontal },
-      { href: "/colors", label: "Colours & shades", icon: SwatchBook },
+      { href: "/products", label: "Products", icon: Package, allowedRoles: ["ADMIN", "CATALOG_MANAGER"] },
+      { href: "/categories", label: "Categories", icon: FolderTree, allowedRoles: ["ADMIN", "CATALOG_MANAGER"] },
+      { href: "/collections", label: "Collections", icon: Layers, allowedRoles: ["ADMIN", "CATALOG_MANAGER"] },
+      { href: "/media", label: "Media library", icon: ImageIcon, allowedRoles: ["ADMIN", "CATALOG_MANAGER"] },
+      { href: "/attributes", label: "Product attributes", icon: SlidersHorizontal, allowedRoles: ["ADMIN", "CATALOG_MANAGER", "ANALYST"] },
+      { href: "/colors", label: "Colours & shades", icon: SwatchBook, allowedRoles: ["ADMIN", "CATALOG_MANAGER"] },
     ],
   },
   {
     id: "marketing",
     label: "Marketing",
+    allowedRoles: ["ADMIN", "CAMPAIGN_MANAGER", "ANALYST"],
     items: [
-      { href: "/contacts", label: "Contacts", icon: Users },
-      { href: "/segments", label: "Contact segments", icon: Filter },
-      { href: "/campaigns", label: "WhatsApp campaigns", icon: Megaphone },
-      { href: "/templates", label: "Message templates", icon: FileText },
-      { href: "/messages", label: "Conversations", icon: MessageSquare },
+      { href: "/contacts", label: "Contacts", icon: Users, allowedRoles: ["ADMIN", "CAMPAIGN_MANAGER", "ANALYST"] },
+      { href: "/segments", label: "Contact segments", icon: Filter, allowedRoles: ["ADMIN", "CAMPAIGN_MANAGER", "ANALYST"] },
+      { href: "/campaigns", label: "WhatsApp campaigns", icon: Megaphone, allowedRoles: ["ADMIN", "CAMPAIGN_MANAGER", "ANALYST"] },
+      { href: "/templates", label: "Message templates", icon: FileText, allowedRoles: ["ADMIN", "CAMPAIGN_MANAGER", "ANALYST"] },
+      { href: "/messages", label: "Conversations", icon: MessageSquare, allowedRoles: ["ADMIN", "CAMPAIGN_MANAGER", "ANALYST"] },
     ],
   },
   {
     id: "storefront",
     label: "Storefront",
+    allowedRoles: ["CATALOG_MANAGER", "ANALYST"],
     items: [
-      { href: "/appearance?section=homepage", label: "Homepage management", icon: LayoutTemplate },
-      { href: "/appearance", label: "Appearance", icon: Palette },
-      { href: "/seo", label: "SEO management", icon: Globe },
-      { href: "/search", label: "Search management", icon: Search },
+      { href: "/appearance?section=homepage", label: "Homepage management", icon: LayoutTemplate, allowedRoles: ["CATALOG_MANAGER"] },
+      { href: "/appearance", label: "Appearance", icon: Palette, allowedRoles: ["CATALOG_MANAGER"] },
+      { href: "/seo", label: "SEO management", icon: Globe, allowedRoles: ["CATALOG_MANAGER", "ANALYST"] },
+      { href: "/search", label: "Search management", icon: Search, allowedRoles: ["CATALOG_MANAGER", "ANALYST"] },
     ],
   },
   {
     id: "administration",
     label: "Administration",
+    allowedRoles: ["SUPER_ADMIN", "ANALYST"],
     items: [
-      { href: "/settings", label: "Settings", icon: Settings },
-      { href: "/infrastructure", label: "Infrastructure & cost", icon: Gauge },
-      { href: "/users", label: "User management", icon: UserCog },
-      { href: "/audit-logs", label: "Audit logs", icon: ScrollText },
+      { href: "/settings", label: "Settings", icon: Settings, allowedRoles: ["SUPER_ADMIN"] },
+      { href: "/infrastructure", label: "Infrastructure & cost", icon: Gauge, allowedRoles: ["SUPER_ADMIN"] },
+      { href: "/users", label: "User management", icon: UserCog, allowedRoles: ["SUPER_ADMIN"] },
+      { href: "/audit-logs", label: "Audit logs", icon: ScrollText, allowedRoles: ["SUPER_ADMIN", "ANALYST"] },
     ],
   },
 ];
@@ -178,12 +190,23 @@ export function AdminShell({
     return () => document.removeEventListener("pointerdown", onPointerDown);
   }, []);
 
+  const visibleNavGroups = useMemo(
+    () =>
+      NAV_GROUPS.filter((g) => canRoleAccess(user.role, g.allowedRoles))
+        .map((g) => ({
+          ...g,
+          items: g.items.filter((i) => canRoleAccess(user.role, i.allowedRoles)),
+        }))
+        .filter((g) => g.items.length > 0),
+    [user.role]
+  );
+
   const flatNavEntries: CommandNavEntry[] = useMemo(
     () =>
-      NAV_GROUPS.flatMap((g) =>
+      visibleNavGroups.flatMap((g) =>
         g.items.map((i) => ({ href: i.href, label: i.label, group: g.label }))
       ),
-    []
+    [visibleNavGroups]
   );
 
   const isItemActive = (item: NavItemConfig) => {
@@ -273,7 +296,7 @@ export function AdminShell({
         aria-label="Admin navigation"
         className="flex-1 overflow-y-auto py-3 px-2 space-y-4"
       >
-        {NAV_GROUPS.map((group) => {
+        {visibleNavGroups.map((group) => {
           const isGrpCollapsed = !collapsed && collapsedGroups[group.id];
           return (
             <div key={group.id} className="space-y-0.5">
@@ -467,7 +490,7 @@ export function AdminShell({
                             </div>
                           </Link>
                         ))}
-                        {alerts.failedSyncJobs > 0 ? (
+                        {alerts.failedSyncJobs > 0 && canRoleAccess(user.role, ["CATALOG_MANAGER"]) ? (
                           <Link
                             href="/search"
                             onClick={() => setNotifOpen(false)}
@@ -533,20 +556,24 @@ export function AdminShell({
                     </span>
                   </div>
                   <div className="p-1.5 space-y-0.5">
-                    <Link
-                      href="/settings"
-                      onClick={() => setProfileOpen(false)}
-                      className="block px-3 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60"
-                    >
-                      Platform Settings
-                    </Link>
-                    <Link
-                      href="/users"
-                      onClick={() => setProfileOpen(false)}
-                      className="block px-3 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60"
-                    >
-                      Admin Users &amp; Roles
-                    </Link>
+                    {canRoleAccess(user.role, ["SUPER_ADMIN"]) ? (
+                      <>
+                        <Link
+                          href="/settings"
+                          onClick={() => setProfileOpen(false)}
+                          className="block px-3 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                        >
+                          Platform Settings
+                        </Link>
+                        <Link
+                          href="/users"
+                          onClick={() => setProfileOpen(false)}
+                          className="block px-3 py-2 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                        >
+                          Admin Users &amp; Roles
+                        </Link>
+                      </>
+                    ) : null}
                     <button
                       type="button"
                       onClick={handleLogout}
@@ -570,6 +597,9 @@ export function AdminShell({
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
         navEntries={flatNavEntries}
+        canManageCatalog={canRoleAccess(user.role, ["ADMIN", "CATALOG_MANAGER"])}
+        canManageCampaigns={canRoleAccess(user.role, ["ADMIN", "CAMPAIGN_MANAGER"])}
+        canManageStorefront={canRoleAccess(user.role, ["CATALOG_MANAGER"])}
       />
     </div>
   );

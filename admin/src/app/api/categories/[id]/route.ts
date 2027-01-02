@@ -6,7 +6,7 @@ export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  return withAdminApiAuth(req.headers, ["CATALOG_MANAGER"], async (user) => {
+  return withAdminApiAuth(req.headers, ["ADMIN", "CATALOG_MANAGER"], async (user) => {
     const { id } = await params;
     const body = await req.json();
     const item = await updateCategory(id, body, user);
@@ -18,7 +18,7 @@ export async function DELETE(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  return withAdminApiAuth(req.headers, ["CATALOG_MANAGER"], async (user) => {
+  return withAdminApiAuth(req.headers, ["ADMIN", "CATALOG_MANAGER"], async (user) => {
     const { id } = await params;
     const item = await archiveCategory(id, user);
     return NextResponse.json({ item });

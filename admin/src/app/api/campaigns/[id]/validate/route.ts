@@ -4,7 +4,7 @@ import type { TemplateCategory } from "@repo/types";
 import { withAdminApiAuth } from "@/lib/admin-auth";
 
 export async function POST(req: NextRequest) {
-  return withAdminApiAuth(req.headers, ["CAMPAIGN_MANAGER", "ANALYST"], async () => {
+  return withAdminApiAuth(req.headers, ["ADMIN", "CAMPAIGN_MANAGER", "ANALYST"], async () => {
     const body = (await req.json()) as {
       audienceConfig: unknown;
       templateCategory?: TemplateCategory;

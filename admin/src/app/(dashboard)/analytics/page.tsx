@@ -6,7 +6,7 @@ import { AnalyticsClient } from "@/components/charts/AnalyticsClient";
 export const dynamic = "force-dynamic";
 
 export default async function AdminAnalyticsPage() {
-  await requireDashboardUser(["ANALYST"]);
+  await requireDashboardUser(["ADMIN", "ANALYST"]);
   const data = await getAdminDashboardOverview(30);
 
   return <AnalyticsClient initialData={data} />;

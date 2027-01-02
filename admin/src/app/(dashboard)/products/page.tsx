@@ -10,7 +10,7 @@ import { ProductsManager } from "@/components/products/ProductsManager";
 export const dynamic = "force-dynamic";
 
 export default async function AdminProductsPage() {
-  await requireDashboardUser(["CATALOG_MANAGER"]);
+  await requireDashboardUser(["ADMIN", "CATALOG_MANAGER"]);
 
   const [productsRes, categories, collections] = await Promise.all([
     listAdminProducts({ page: 1, pageSize: 20 }),

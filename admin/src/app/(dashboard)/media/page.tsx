@@ -7,7 +7,7 @@ import { MediaLibraryManager } from "@/components/media/MediaLibraryManager";
 export const dynamic = "force-dynamic";
 
 export default async function AdminMediaPage() {
-  await requireDashboardUser(["CATALOG_MANAGER"]);
+  await requireDashboardUser(["ADMIN", "CATALOG_MANAGER"]);
   const [media, productsRes, cloudStatus] = await Promise.all([
     listMediaLibrary({ page: 1, pageSize: 100 }),
     listAdminProducts({ status: "ALL", page: 1, pageSize: 100 }),

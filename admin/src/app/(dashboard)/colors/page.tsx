@@ -10,7 +10,7 @@ import { SearchManager } from "@/components/search/SearchManager";
 export const dynamic = "force-dynamic";
 
 export default async function AdminColorsPage() {
-  await requireDashboardUser(["CATALOG_MANAGER"]);
+  const user = await requireDashboardUser(["ADMIN", "CATALOG_MANAGER"]);
 
   const [overview, colors, synonyms] = await Promise.all([
     getAdminSearchOverview(),
@@ -24,6 +24,7 @@ export default async function AdminColorsPage() {
       initialColors={colors}
       initialSynonyms={synonyms}
       defaultTab="colors"
+      colorsOnly={user.role === "ADMIN"}
     />
   );
 }

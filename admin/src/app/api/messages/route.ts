@@ -3,7 +3,7 @@ import { getConversationMessages, listConversations } from "@repo/services";
 import { withAdminApiAuth } from "@/lib/admin-auth";
 
 export async function GET(req: NextRequest) {
-  return withAdminApiAuth(req.headers, ["CAMPAIGN_MANAGER", "ANALYST"], async () => {
+  return withAdminApiAuth(req.headers, ["ADMIN", "CAMPAIGN_MANAGER", "ANALYST"], async () => {
     const conversationId = req.nextUrl.searchParams.get("conversationId");
     if (conversationId) {
       const conversation = await getConversationMessages(conversationId);

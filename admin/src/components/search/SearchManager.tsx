@@ -45,13 +45,17 @@ export function SearchManager({
   initialColors,
   initialSynonyms,
   defaultTab = "health",
+  colorsOnly = false,
 }: {
   initialOverview: AdminSearchOverview;
   initialColors: ColorRow[];
   initialSynonyms: SynonymRow[];
   defaultTab?: "health" | "colors" | "synonyms" | "tester";
+  colorsOnly?: boolean;
 }) {
-  const [tab, setTab] = useState<"health" | "colors" | "synonyms" | "tester">(defaultTab);
+  const [tab, setTab] = useState<"health" | "colors" | "synonyms" | "tester">(
+    colorsOnly ? "colors" : defaultTab
+  );
   const [overview, setOverview] = useState<AdminSearchOverview>(initialOverview);
   const [colors, setColors] = useState<ColorRow[]>(initialColors);
   const [synonyms, setSynonyms] = useState<SynonymRow[]>(initialSynonyms);
@@ -99,6 +103,14 @@ export function SearchManager({
   };
 
   const reloadAll = async () => {
+    if (colorsOnly) {
+      const res = await fetch("/api/search/colors");
+      if (res.ok) {
+        const json = (await res.json()) as { items?: ColorRow[] };
+        if (json.items) setColors(json.items);
+      }
+      return;
+    }
     const res = await fetch("/api/search/overview");
     if (res.ok) {
       const json = (await res.json()) as {
@@ -252,33 +264,36 @@ export function SearchManager({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-slate-900">
-            Search &amp; Bridal Discovery Engine
+            {colorsOnly ? "Bridal Colours & Exotic Shades" : "Search & Bridal Discovery Engine"}
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Manage Elasticsearch alias sync, PostgreSQL pg_trgm fallback health, exotic
-            shade swatches, synonyms, and search conversion analytics.
+            {colorsOnly
+              ? "Manage standardised colour families, exotic bridal shade names, and hex swatches."
+              : "Manage Elasticsearch alias sync, PostgreSQL pg_trgm fallback health, exotic shade swatches, synonyms, and search conversion analytics."}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => triggerReindex("retry_failed")}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium border border-slate-300 bg-white rounded-lg text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-          >
-            Retry Failed ({engineState.failedJobs})
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => triggerReindex("rebuild")}
-            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium bg-[#2C1810] text-white rounded-lg hover:opacity-90 disabled:opacity-50"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${busy ? "animate-spin" : ""}`} />
-            Rebuild Search Index
-          </button>
-        </div>
+        {!colorsOnly ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => triggerReindex("retry_failed")}
+              className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium border border-slate-300 bg-white rounded-lg text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            >
+              Retry Failed ({engineState.failedJobs})
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => triggerReindex("rebuild")}
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium bg-[#2C1810] text-white rounded-lg hover:opacity-90 disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${busy ? "animate-spin" : ""}`} />
+              Rebuild Search Index
+            </button>
+          </div>
+        ) : null}
       </div>
 
       {toast ? (
@@ -294,32 +309,34 @@ export function SearchManager({
       ) : null}
 
       {/* Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-2">
-        {[
-          { id: "health", label: "Index Health & Analytics", icon: Activity },
-          { id: "colors", label: `Colour Swatches (${colors.length})`, icon: Palette },
-          { id: "synonyms", label: `Synonym Rules (${synonyms.length})`, icon: Database },
-          { id: "tester", label: "Relevance Tester", icon: Sparkles },
-        ].map((item) => {
-          const Icon = item.icon;
-          const active = tab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setTab(item.id as typeof tab)}
-              className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-lg transition-colors ${
-                active
-                  ? "bg-[#2C1810] text-white"
-                  : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5" />
-              {item.label}
-            </button>
-          );
-        })}
-      </div>
+      {!colorsOnly ? (
+        <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-2">
+          {[
+            { id: "health", label: "Index Health & Analytics", icon: Activity },
+            { id: "colors", label: `Colour Swatches (${colors.length})`, icon: Palette },
+            { id: "synonyms", label: `Synonym Rules (${synonyms.length})`, icon: Database },
+            { id: "tester", label: "Relevance Tester", icon: Sparkles },
+          ].map((item) => {
+            const Icon = item.icon;
+            const active = tab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTab(item.id as typeof tab)}
+                className={`inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-lg transition-colors ${
+                  active
+                    ? "bg-[#2C1810] text-white"
+                    : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
 
       {tab === "health" ? (
         <div className="space-y-6">

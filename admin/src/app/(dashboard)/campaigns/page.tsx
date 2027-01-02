@@ -9,7 +9,7 @@ import { Badge, Card, EmptyState, PageHeader } from "@/components/ui";
 export const dynamic = "force-dynamic";
 
 export default async function CampaignsListPage() {
-  await requireDashboardUser(["CAMPAIGN_MANAGER", "ANALYST"]);
+  await requireDashboardUser(["ADMIN", "CAMPAIGN_MANAGER", "ANALYST"]);
   const { items, total } = await listCampaigns(1, 30);
 
   return (

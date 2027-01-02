@@ -9,7 +9,7 @@ const createAdminUserSchema = z.object({
   name: z.string().trim().min(2).max(100),
   email: z.string().trim().email(),
   password: z.string().min(12, "Password must be at least 12 characters"),
-  role: z.enum(["SUPER_ADMIN", "CATALOG_MANAGER", "CAMPAIGN_MANAGER", "ANALYST"]),
+  role: z.enum(["SUPER_ADMIN", "ADMIN", "CATALOG_MANAGER", "CAMPAIGN_MANAGER", "ANALYST"]),
 });
 
 export async function GET(req: NextRequest) {

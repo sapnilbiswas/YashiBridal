@@ -14,7 +14,7 @@ import { AttributesExplorer } from "@/components/products/AttributesExplorer";
 export const dynamic = "force-dynamic";
 
 export default async function ProductAttributesPage() {
-  await requireDashboardUser(["CATALOG_MANAGER", "ANALYST"]);
+  await requireDashboardUser(["ADMIN", "CATALOG_MANAGER", "ANALYST"]);
 
   const products = await prisma.product.findMany({
     where: { isArchived: false },

@@ -8,7 +8,7 @@ import {
 import { withAdminApiAuth } from "@/lib/admin-auth";
 
 export async function GET(req: NextRequest) {
-  return withAdminApiAuth(req.headers, undefined, async () => {
+  return withAdminApiAuth(req.headers, ["SUPER_ADMIN", "CATALOG_MANAGER"], async () => {
     const [settings, sections] = await Promise.all([
       getStoreSettings(),
       getHomepageSections(),

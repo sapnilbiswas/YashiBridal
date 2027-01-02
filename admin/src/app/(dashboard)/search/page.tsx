@@ -10,7 +10,7 @@ import { SearchManager } from "@/components/search/SearchManager";
 export const dynamic = "force-dynamic";
 
 export default async function AdminSearchPage() {
-  await requireDashboardUser();
+  await requireDashboardUser(["CATALOG_MANAGER", "ANALYST"]);
 
   const [overview, colors, synonyms] = await Promise.all([
     getAdminSearchOverview(),

@@ -6,7 +6,7 @@ import { InboxManager } from "@/components/messages/InboxManager";
 export const dynamic = "force-dynamic";
 
 export default async function AdminMessagesPage() {
-  await requireDashboardUser(["CAMPAIGN_MANAGER", "ANALYST"]);
+  await requireDashboardUser(["ADMIN", "CAMPAIGN_MANAGER", "ANALYST"]);
   const [conversations, approvedTemplates] = await Promise.all([
     listConversations(),
     listTemplates(true),

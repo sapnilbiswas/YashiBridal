@@ -7,7 +7,7 @@ import {
 import { withAdminApiAuth } from "@/lib/admin-auth";
 
 export async function POST(req: NextRequest) {
-  return withAdminApiAuth(req.headers, ["CAMPAIGN_MANAGER"], async (user) => {
+  return withAdminApiAuth(req.headers, ["ADMIN", "CAMPAIGN_MANAGER"], async (user) => {
     const formData = await req.formData();
     const file = formData.get("file");
     if (!(file instanceof File)) {
