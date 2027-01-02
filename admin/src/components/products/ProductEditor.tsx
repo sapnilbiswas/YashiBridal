@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -116,7 +116,14 @@ export function ProductEditor({
   const { pushToast } = useAdminToast();
   const isEditing = Boolean(initialProduct);
 
-  const [dirty, setDirty] = useState(false);
+  const editRevisionRef = useRef(0);
+  const [dirty, setDirtyState] = useState(false);
+  const setDirty = (nextDirty: boolean) => {
+    if (nextDirty) {
+      editRevisionRef.current += 1;
+    }
+    setDirtyState(nextDirty);
+  };
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<{
@@ -245,7 +252,7 @@ export function ProductEditor({
   };
 
   const handleUploadFiles = async (files: FileList | null) => {
-    if (!files || files.length === 0) return;
+    if (!files || files.length === 0 || saving || uploading) return;
     setUploading(true);
     setUploadProgress({ completed: 0, total: files.length });
     try {
@@ -315,6 +322,7 @@ export function ProductEditor({
     }
 
     const nextActive = publishOverride !== undefined ? publishOverride : isActive;
+    const submittedRevision = editRevisionRef.current;
     setIsActive(nextActive);
     setSaving(true);
 
@@ -408,6 +416,14 @@ export function ProductEditor({
       }
 
       await res.json().catch(() => null);
+      if (editRevisionRef.current !== submittedRevision) {
+        pushToast(
+          "info",
+          "Saved previous snapshot — new edits were made during save, so the editor remained open."
+        );
+        router.refresh();
+        return;
+      }
       setDirty(false);
       pushToast(
         "success",
@@ -593,13 +609,15 @@ export function ProductEditor({
               <div
                 onDragOver={(e) => {
                   e.preventDefault();
-                  setDragActive(true);
+                  if (!saving && !uploading) setDragActive(true);
                 }}
                 onDragLeave={() => setDragActive(false)}
                 onDrop={(e) => {
                   e.preventDefault();
                   setDragActive(false);
-                  void handleUploadFiles(e.dataTransfer.files);
+                  if (!saving && !uploading) {
+                    void handleUploadFiles(e.dataTransfer.files);
+                  }
                 }}
                 className={`border-2 border-dashed rounded-xl p-5 text-center transition-colors ${
                   dragActive
@@ -638,7 +656,7 @@ export function ProductEditor({
                   <input
                     type="file"
                     multiple
-                    disabled={uploading}
+                    disabled={uploading || saving}
                     accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm,video/quicktime"
                     onChange={(e) => {
                       void handleUploadFiles(e.target.files);

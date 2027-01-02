@@ -392,11 +392,20 @@ describe("Admin AppearanceForm & SettingsForm controls", () => {
     vi.unstubAllGlobals();
   });
 
-  it("uploadFilesToCloudinary caches folder signatures, uploads concurrently in order, and emits progress", async () => {
+  it("uploadFilesToCloudinary caches folder signatures, caps concurrency at 3, preserves input order out-of-order, and settles on failure", async () => {
     clearUploadSignatureCache();
     let signatureCalls = 0;
+    let activeUploads = 0;
+    let maxConcurrentUploads = 0;
 
-    const fetchMock = vi.fn().mockImplementation(async (url: string) => {
+    const delaysByName: Record<string, number> = {
+      "first.jpg": 35,
+      "second.jpg": 5,
+      "third.jpg": 20,
+      "fourth.jpg": 1,
+    };
+
+    const fetchMock = vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
       if (url === "/api/upload-signature") {
         signatureCalls += 1;
         return {
@@ -413,13 +422,25 @@ describe("Admin AppearanceForm & SettingsForm controls", () => {
         };
       }
       if (String(url).includes("api.cloudinary.com")) {
-        const idx = Math.random();
-        await new Promise((r) => setTimeout(r, idx * 10));
+        const fd = init?.body as FormData;
+        const uploadedFile = fd.get("file") as File;
+        const fname = uploadedFile.name;
+        if (fname === "bad.jpg") {
+          return {
+            ok: false,
+            status: 400,
+            json: async () => ({ error: { message: "Oversized or invalid image" } }),
+          };
+        }
+        activeUploads += 1;
+        maxConcurrentUploads = Math.max(maxConcurrentUploads, activeUploads);
+        await new Promise((r) => setTimeout(r, delaysByName[fname] ?? 5));
+        activeUploads -= 1;
         return {
           ok: true,
           json: async () => ({
-            public_id: `yashibridal/products/file_${idx}`,
-            secure_url: `https://res.cloudinary.com/kjhesefs/image/upload/v1/file_${idx}.jpg`,
+            public_id: `yashibridal/products/${fname}`,
+            secure_url: `https://res.cloudinary.com/kjhesefs/image/upload/v1/${fname}`,
             width: 1200,
             height: 1500,
             format: "jpg",
@@ -431,23 +452,61 @@ describe("Admin AppearanceForm & SettingsForm controls", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
 
-    const f1 = new File(["aaa"], "first.jpg", { type: "image/jpeg" });
-    const f2 = new File(["bbb"], "second.jpg", { type: "image/jpeg" });
-    const f3 = new File(["ccc"], "third.jpg", { type: "image/jpeg" });
+    const files = [
+      new File(["a"], "first.jpg", { type: "image/jpeg" }),
+      new File(["b"], "second.jpg", { type: "image/jpeg" }),
+      new File(["c"], "third.jpg", { type: "image/jpeg" }),
+      new File(["d"], "fourth.jpg", { type: "image/jpeg" }),
+    ];
     const progressEvents: number[] = [];
 
-    const firstBatch = await uploadFilesToCloudinary([f1, f2, f3], {
+    const firstBatch = await uploadFilesToCloudinary(files, {
       folder: "yashibridal/products",
       onProgress: (p) => progressEvents.push(p.completed),
     });
 
-    expect(firstBatch).toHaveLength(3);
-    expect(progressEvents[progressEvents.length - 1]).toBe(3);
+    expect(firstBatch.map((a) => a.cloudinaryPublicId)).toEqual([
+      "yashibridal/products/first.jpg",
+      "yashibridal/products/second.jpg",
+      "yashibridal/products/third.jpg",
+      "yashibridal/products/fourth.jpg",
+    ]);
+    expect(maxConcurrentUploads).toBeLessThanOrEqual(3);
+    expect(maxConcurrentUploads).toBeGreaterThanOrEqual(2);
+    expect(progressEvents[progressEvents.length - 1]).toBe(4);
     expect(signatureCalls).toBe(1);
 
     // Second upload reuses cached folder signature (zero extra signature round-trip)
-    await uploadFilesToCloudinary([f1], { folder: "yashibridal/products" });
+    await uploadFilesToCloudinary([files[0]!], { folder: "yashibridal/products" });
     expect(signatureCalls).toBe(1);
+
+    // Failed upload stops queueing remaining items and settles before rejecting
+    const postErrorProgress: number[] = [];
+    let progressAfterThrow = false;
+    await expect(
+      uploadFilesToCloudinary(
+        [
+          new File(["x"], "bad.jpg", { type: "image/jpeg" }),
+          new File(["1"], "first.jpg", { type: "image/jpeg" }),
+          new File(["2"], "second.jpg", { type: "image/jpeg" }),
+          new File(["3"], "third.jpg", { type: "image/jpeg" }),
+          new File(["4"], "fourth.jpg", { type: "image/jpeg" }),
+        ],
+        {
+          folder: "yashibridal/products",
+          onProgress: (p) => {
+            postErrorProgress.push(p.completed);
+          },
+        }
+      )
+    ).rejects.toThrow(/Oversized or invalid image/);
+
+    const countAtReject = postErrorProgress.length;
+    await new Promise((r) => setTimeout(r, 50));
+    if (postErrorProgress.length !== countAtReject) {
+      progressAfterThrow = true;
+    }
+    expect(progressAfterThrow).toBe(false);
 
     clearUploadSignatureCache();
     vi.unstubAllGlobals();

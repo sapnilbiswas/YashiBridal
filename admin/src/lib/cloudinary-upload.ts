@@ -68,10 +68,30 @@ async function getSignedParams(folder: string): Promise<SignedUploadPayload> {
   return sig;
 }
 
+async function encodeOffscreen(
+  canvas: OffscreenCanvas,
+  mimeType: string,
+  quality?: number
+): Promise<Blob | null> {
+  const blob = await canvas.convertToBlob({ type: mimeType, quality }).catch(() => null);
+  return blob && blob.type === mimeType ? blob : null;
+}
+
+async function encodeHtmlCanvas(
+  canvas: HTMLCanvasElement,
+  mimeType: string,
+  quality?: number
+): Promise<Blob | null> {
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob((res) => resolve(res), mimeType, quality)
+  );
+  return blob && blob.type === mimeType ? blob : null;
+}
+
 /**
  * Downscales oversized camera/DSLR photos (> 1800px or heavy rasters) in-browser
- * to crisp high-quality WebP/JPEG before sending over the network, reducing multi-MB
- * upstream upload payloads by 70-90% without noticeable visual loss.
+ * to crisp high-quality WebP (or JPEG for opaque inputs if WebP encoding is unsupported,
+ * preserving PNG transparency safely) before sending over the network.
  */
 export async function optimizeImageForUpload(file: File): Promise<File> {
   if (
@@ -92,6 +112,7 @@ export async function optimizeImageForUpload(file: File): Promise<File> {
     const scale = maxDim > MAX_RASTER_DIMENSION ? MAX_RASTER_DIMENSION / maxDim : 1;
     const targetW = Math.max(1, Math.round(width * scale));
     const targetH = Math.max(1, Math.round(height * scale));
+    const isOpaqueSource = file.type === "image/jpeg";
 
     let blob: Blob | null = null;
     if (typeof OffscreenCanvas !== "undefined") {
@@ -99,9 +120,11 @@ export async function optimizeImageForUpload(file: File): Promise<File> {
       const ctx = canvas.getContext("2d");
       if (!ctx) return file;
       ctx.drawImage(bitmap, 0, 0, targetW, targetH);
-      blob = await canvas.convertToBlob({ type: "image/webp", quality: 0.88 }).catch(() => null);
-      if (!blob) {
-        blob = await canvas.convertToBlob({ type: "image/jpeg", quality: 0.88 }).catch(() => null);
+      blob = await encodeOffscreen(canvas, "image/webp", 0.88);
+      if (!blob && isOpaqueSource) {
+        blob = await encodeOffscreen(canvas, "image/jpeg", 0.88);
+      } else if (!blob && scale < 1) {
+        blob = await encodeOffscreen(canvas, "image/png");
       }
     } else if (typeof document !== "undefined") {
       const canvas = document.createElement("canvas");
@@ -110,13 +133,11 @@ export async function optimizeImageForUpload(file: File): Promise<File> {
       const ctx = canvas.getContext("2d");
       if (!ctx) return file;
       ctx.drawImage(bitmap, 0, 0, targetW, targetH);
-      blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob((res) => resolve(res), "image/webp", 0.88)
-      );
-      if (!blob) {
-        blob = await new Promise<Blob | null>((resolve) =>
-          canvas.toBlob((res) => resolve(res), "image/jpeg", 0.88)
-        );
+      blob = await encodeHtmlCanvas(canvas, "image/webp", 0.88);
+      if (!blob && isOpaqueSource) {
+        blob = await encodeHtmlCanvas(canvas, "image/jpeg", 0.88);
+      } else if (!blob && scale < 1) {
+        blob = await encodeHtmlCanvas(canvas, "image/png");
       }
     }
 
@@ -124,7 +145,8 @@ export async function optimizeImageForUpload(file: File): Promise<File> {
       return file;
     }
 
-    const ext = blob.type === "image/webp" ? "webp" : "jpg";
+    const ext =
+      blob.type === "image/webp" ? "webp" : blob.type === "image/png" ? "png" : "jpg";
     const stem = file.name.replace(/\.[^.]+$/, "") || "media";
     return new File([blob], `${stem}.${ext}`, {
       type: blob.type,
@@ -250,14 +272,16 @@ export async function uploadFilesToCloudinary(
   const results = new Array<UploadedCloudinaryAsset>(list.length);
   let nextIdx = 0;
   let completed = 0;
+  let aborted = false;
+  let firstError: Error | null = null;
 
   const workerCount = Math.min(UPLOAD_CONCURRENCY, list.length);
-  try {
-    await Promise.all(
-      Array.from({ length: workerCount }, async () => {
-        while (nextIdx < list.length) {
-          const currentIdx = nextIdx++;
-          const rawFile = list[currentIdx]!;
+  await Promise.allSettled(
+    Array.from({ length: workerCount }, async () => {
+      while (nextIdx < list.length && !aborted) {
+        const currentIdx = nextIdx++;
+        const rawFile = list[currentIdx]!;
+        try {
           results[currentIdx] = await uploadSingleFile(
             rawFile,
             sig,
@@ -266,17 +290,27 @@ export async function uploadFilesToCloudinary(
             options
           );
           completed += 1;
-          options.onProgress?.({
-            completed,
-            total: list.length,
-            stage: completed === list.length ? "saving" : "uploading",
-          });
+          if (!aborted) {
+            options.onProgress?.({
+              completed,
+              total: list.length,
+              stage: completed === list.length ? "saving" : "uploading",
+            });
+          }
+        } catch (err) {
+          if (!aborted) {
+            aborted = true;
+            firstError = err instanceof Error ? err : new Error(String(err));
+          }
+          break;
         }
-      })
-    );
-  } catch (err) {
+      }
+    })
+  );
+
+  if (firstError) {
     signatureCache.delete(folder);
-    throw err;
+    throw firstError;
   }
 
   return results;
