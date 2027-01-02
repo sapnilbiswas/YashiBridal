@@ -281,25 +281,25 @@ export async function createProduct(
     include: publicProductInclude,
   });
 
-  await recordAuditLog({
-    actorUserId: actor.id,
-    actorEmail: actor.email,
-    action: "PRODUCT_CREATED",
-    resourceType: "Product",
-    resourceId: product.id,
-    metadata: { name: product.name, slug: product.slug },
-  });
-
-  await syncProductToSearchIndex(
-    product.id,
-    product.isActive ? "UPSERT" : "DELETE"
-  );
-
-  await triggerStorefrontRevalidation({
-    tags: [STOREFRONT_CACHE_TAGS.PRODUCTS, STOREFRONT_CACHE_TAGS.HOMEPAGE],
-    paths: ["/", "/products", `/products/${product.slug}`],
-    reason: "product_created",
-  });
+  await Promise.all([
+    recordAuditLog({
+      actorUserId: actor.id,
+      actorEmail: actor.email,
+      action: "PRODUCT_CREATED",
+      resourceType: "Product",
+      resourceId: product.id,
+      metadata: { name: product.name, slug: product.slug },
+    }),
+    syncProductToSearchIndex(
+      product.id,
+      product.isActive ? "UPSERT" : "DELETE"
+    ),
+    triggerStorefrontRevalidation({
+      tags: [STOREFRONT_CACHE_TAGS.PRODUCTS, STOREFRONT_CACHE_TAGS.HOMEPAGE],
+      paths: ["/", "/products", `/products/${product.slug}`],
+      reason: "product_created",
+    }),
+  ]);
 
   return product;
 }
@@ -453,25 +453,25 @@ export async function updateProduct(
     });
   });
 
-  await recordAuditLog({
-    actorUserId: actor.id,
-    actorEmail: actor.email,
-    action: "PRODUCT_UPDATED",
-    resourceType: "Product",
-    resourceId: product.id,
-    metadata: { name: product.name, slug: product.slug, isActive: product.isActive },
-  });
-
-  await syncProductToSearchIndex(
-    product.id,
-    product.isActive && !product.isArchived ? "UPSERT" : "DELETE"
-  );
-
-  await triggerStorefrontRevalidation({
-    tags: [STOREFRONT_CACHE_TAGS.PRODUCTS, STOREFRONT_CACHE_TAGS.HOMEPAGE],
-    paths: ["/", "/products", `/products/${product.slug}`],
-    reason: "product_updated",
-  });
+  await Promise.all([
+    recordAuditLog({
+      actorUserId: actor.id,
+      actorEmail: actor.email,
+      action: "PRODUCT_UPDATED",
+      resourceType: "Product",
+      resourceId: product.id,
+      metadata: { name: product.name, slug: product.slug, isActive: product.isActive },
+    }),
+    syncProductToSearchIndex(
+      product.id,
+      product.isActive && !product.isArchived ? "UPSERT" : "DELETE"
+    ),
+    triggerStorefrontRevalidation({
+      tags: [STOREFRONT_CACHE_TAGS.PRODUCTS, STOREFRONT_CACHE_TAGS.HOMEPAGE],
+      paths: ["/", "/products", `/products/${product.slug}`],
+      reason: "product_updated",
+    }),
+  ]);
 
   return product;
 }
@@ -485,22 +485,22 @@ export async function archiveProduct(
     data: { isArchived: true, isActive: false },
   });
 
-  await recordAuditLog({
-    actorUserId: actor.id,
-    actorEmail: actor.email,
-    action: "PRODUCT_ARCHIVED",
-    resourceType: "Product",
-    resourceId: product.id,
-    metadata: { name: product.name, slug: product.slug },
-  });
-
-  await syncProductToSearchIndex(product.id, "DELETE");
-
-  await triggerStorefrontRevalidation({
-    tags: [STOREFRONT_CACHE_TAGS.PRODUCTS, STOREFRONT_CACHE_TAGS.HOMEPAGE],
-    paths: ["/", "/products", `/products/${product.slug}`],
-    reason: "product_archived",
-  });
+  await Promise.all([
+    recordAuditLog({
+      actorUserId: actor.id,
+      actorEmail: actor.email,
+      action: "PRODUCT_ARCHIVED",
+      resourceType: "Product",
+      resourceId: product.id,
+      metadata: { name: product.name, slug: product.slug },
+    }),
+    syncProductToSearchIndex(product.id, "DELETE"),
+    triggerStorefrontRevalidation({
+      tags: [STOREFRONT_CACHE_TAGS.PRODUCTS, STOREFRONT_CACHE_TAGS.HOMEPAGE],
+      paths: ["/", "/products", `/products/${product.slug}`],
+      reason: "product_archived",
+    }),
+  ]);
 
   return product;
 }

@@ -334,6 +334,15 @@ export function ProductGallery({
               {/* Stage-sized w-full h-full object-contain so cursor coordinates and transformOrigin share exact coordinate space */}
               <img
                 src={buildCloudinaryUrl(activeImage.secureUrl, 800)}
+                srcSet={
+                  buildCloudinaryUrl(activeImage.secureUrl, 400) !==
+                  buildCloudinaryUrl(activeImage.secureUrl, 800)
+                    ? `${buildCloudinaryUrl(activeImage.secureUrl, 400)} 400w, ${buildCloudinaryUrl(activeImage.secureUrl, 800)} 800w`
+                    : undefined
+                }
+                sizes="(max-width: 1024px) 100vw, 52vw"
+                fetchPriority="high"
+                decoding="async"
                 alt={activeImage.altText || productName}
                 onClick={openLightbox}
                 style={

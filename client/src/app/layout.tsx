@@ -88,6 +88,8 @@ export default async function RootLayout({
       }
     >
       <head>
+        <link rel="dns-prefetch" href="https://res.cloudinary.com" />
+        <link rel="preconnect" href="https://res.cloudinary.com" crossOrigin="anonymous" />
         <script dangerouslySetInnerHTML={{ __html: ENTRANCE_INLINE_SCRIPT }} />
       </head>
       <body className="min-h-screen flex flex-col bg-[#FAF8F5] text-[#1C1917]">
